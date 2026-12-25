@@ -183,7 +183,7 @@ classDiagram
 
 ### 5.2 使用与验证
 
-进入房间时仍然只显示位置和出口。输入 `look` 才会额外列出物品。新增命令只需实现 `Game.look()` 并注册 `commands.register("look", this::look)`，无需修改 `Parser` 或手动更新帮助列表。
+进入房间时仍然只显示位置和出口。输入 `look` 才会额外列出物品。最初在 `Game` 中实现 `look`，增加背包后将它移到 `ItemCommands`，注册方式改为 `commands.register("look", itemCommands::look)`，无需修改 `Parser` 或手动更新帮助列表。
 
 从校门外输入 `go south`，到达实验室后输入 `look`：
 
@@ -240,3 +240,53 @@ classDiagram
 `PlayerTest` 新增 5 个用例，覆盖单向出口、失败移动、重复到访起点、回退后改走其他路线和不同玩家的路径隔离。`GameTest` 新增 9 个用例，验证命令输出和其他操作对历史的影响。`mvn clean verify` 共执行 52 个测试，全部通过。
 
 另用脚本在校门外和实验室之间往返 100 次，完成 200 次移动，再连续输入 201 次 `back`。前 200 次按原路返回，最后一次才提示没有历史。脚本逐行核对了移动和回退产生的 400 条位置输出，顺序全部正确。
+
+## 7. 功能扩充三：玩家、背包与魔法饼干
+
+### 7.1 姓名与负重
+
+启动游戏时可以指定姓名，例如 `java -cp target/classes cn.edu.whut.sept.zuul.Main Ada Lee`。不传参数时，玩家名为 `Explorer`。输入 `items` 可以看到玩家姓名、当前房间和背包各自的物品清单、总重量及负重上限。
+
+`Player` 保存背包及其负重上限，初始上限为 5000 克，不限制物品件数。`ItemCommands` 检查参数和打印提示，不直接增删物品。`look`、`items` 共用清单显示方法，房间和背包都通过 `Item.totalWeightGrams()` 按实际内容累加重量，不需要在每次拾取、丢弃、食用时另外更新计数器。
+
+| 命令 | 行为 |
+| --- | --- |
+| `take key` | 尝试拾取房间中第一件名为 `key` 的物品。未找到和超重分别提示 |
+| `drop key` | 放下背包中最早拾取的同名物品，物品留在当前房间 |
+| `drop all` | 将背包里的全部物品放在当前房间，保留原有房间物品 |
+| `items` | 分别查看两份清单及重量，空清单也显示总重量 |
+| `eat cookie` | 消耗已经拾取的魔法饼干，负重上限增加 2000 克 |
+
+拾取时先判断物品是否存在，再判断拾取后的总重量是否超过上限，最后才执行转移。例如背包已有 30 克的钥匙时，可以再放入 4970 克的箱子。此时再拾取 1 克的物品会失败，房间和背包中的物品及排列顺序都不改变。`back` 只撤销移动，不会撤销物品转移。
+
+### 7.2 背包与命令处理的关系
+
+```mermaid
+classDiagram
+    Game *-- Player : 创建玩家
+    Game ..> ItemCommands : 创建并注册处理方法
+    ItemCommands --> Player : 调用物品操作
+    Player --> Room : 访问当前房间
+    Room o-- "0..*" Item : 房间物品
+    Player o-- "0..*" Item : 随身物品
+    class Player {
+        -String name
+        -List~Item~ backpack
+        -long capacityGrams
+        +take(String itemName) TakeResult
+        +drop(String itemName) boolean
+        +dropAll() int
+        +eatCookie() boolean
+    }
+```
+
+### 7.3 验证魔法饼干的效果
+
+每局建图时随机选择酒吧或办公室，在其中一处放置一块 50 克的魔法饼干。之后再次进入房间不会重新生成饼干。要验证效果，可以从校门外开始，按以下顺序操作，不必预先知道饼干的位置：
+
+1. 输入 `go west`、`take cookie`，在酒吧尝试拾取饼干。
+2. 输入 `back`、`go south`、`go east`、`take cookie`，在办公室再次尝试。两次拾取中恰好有一次成功。
+3. 输入 `items`，可见背包负重为 `50 / 5000 g`。输入 `take printer`，6500 克的打印机超过剩余容量，仍留在办公室。
+4. 输入 `eat cookie`，上限变为 7000 克。再输入 `take printer`、`items`，负重变为 `6500 / 7000 g`。重复执行 `eat cookie` 不会再次提高上限。
+
+本阶段新增 `BackpackTest` 的 12 个用例和 `ItemCommandsTest` 的 7 个用例。执行 `mvn clean verify`，共 71 个测试全部通过。另用脚本独立启动了 12 局，饼干在酒吧出现 9 次、办公室出现 3 次；每局上述拾取流程均成功。自动化测试检查每局物品的数量及效果，不要求多局的随机分布符合固定比例。
