@@ -1,5 +1,7 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.List;
+
 /**
  * 校园中可以放入房间的物品。名称用于命令输入，描述用于说明外观或用途。
  * 重量统一用整数克表示，便于精确累加。
@@ -27,5 +29,16 @@ public record Item(String name, String description, int weightGrams)
         if (weightGrams <= 0) {
             throw new IllegalArgumentException("Item weight must be positive");
         }
+    }
+
+    /**
+     * 累加房间或背包内的物品重量，使用长整数避免多件重物的总和溢出。
+     *
+     * @param items 需要称重的物品列表
+     * @return 总重量（克），空列表返回零
+     */
+    public static long totalWeightGrams(List<Item> items)
+    {
+        return items.stream().mapToLong(Item::weightGrams).sum();
     }
 }

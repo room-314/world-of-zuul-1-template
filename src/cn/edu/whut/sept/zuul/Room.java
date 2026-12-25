@@ -41,6 +41,17 @@ public class Room
     }
 
     /**
+     * 从房间移出一件物品。若有多件属性完全相同的物品，只移出第一件。
+     *
+     * @param item 已被玩家选中的物品
+     * @return 房间中确有该物品且移出成功时返回 {@code true}
+     */
+    boolean removeItem(Item item)
+    {
+        return items.remove(item);
+    }
+
+    /**
      * 查看房间内的全部物品。调用者不能通过返回值增删房间中的物品。
      *
      * @return 按放入顺序排列的只读快照，房间为空时返回空列表
