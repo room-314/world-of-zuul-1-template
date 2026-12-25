@@ -6,14 +6,21 @@
 
 ## 构建与运行
 
-需要 JDK 17 或更高版本和 Maven。图形模式需要桌面环境和支持中文的字体。以下命令在仓库根目录执行：
+构建需要 JDK 17 或更高版本和 Maven。图形模式需要桌面环境和支持中文的字体。在仓库根目录构建：
 
 ```sh
 mvn clean verify
+```
+
+**Windows：构建后双击仓库根目录的 `Play.cmd`**，不用设置 `.jar` 文件关联。脚本优先使用 `JAVA_HOME` 下的 Java，否则从 `PATH` 查找。游戏运行时请保留命令窗口。
+
+也可以在终端启动实验室演示：
+
+```sh
 java -jar target/world-of-zuul-1.0-SNAPSHOT.jar
 ```
 
-直接打开 JAR 会从上图的实验室开始。要从校门口空背包开局，或使用原来的文字模式，分别运行：
+要从校门口空背包开局，或使用原来的文字模式，分别运行：
 
 ```sh
 java -jar target/world-of-zuul-1.0-SNAPSHOT.jar --campus
