@@ -1,5 +1,7 @@
 package cn.edu.whut.sept.zuul;
 
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
 
 /** 从标准输入逐行读取并拆分命令，不依赖游戏当前支持的命令词表。 */
@@ -8,22 +10,30 @@ public class Parser
     /** 在一局游戏中持续读取标准输入。 */
     private final Scanner reader;
 
-    /** 连接到标准输入。 */
+    /** 按 UTF-8 读取标准输入。 */
     public Parser()
     {
-        reader = new Scanner(System.in);
+        reader = new Scanner(System.in, StandardCharsets.UTF_8);
     }
 
     /**
      * 打印提示符并读取一行输入。
      *
-     * @return 尚未经注册表查找的命令
-     * @throws java.util.NoSuchElementException 标准输入中已没有下一行时抛出
+     * @return 已解析的命令；仅在输入流结束时返回 {@code null}，空白行仍生成命令
+     * @throws UncheckedIOException 底层输入流读取失败
      */
     public Command getCommand()
     {
         System.out.print("> ");
-        return parse(reader.nextLine());
+        System.out.flush();
+        if (reader.hasNextLine()) {
+            return parse(reader.nextLine());
+        }
+        // Scanner 遇到读取错误也会报告没有下一行，不能把它当作正常结束。
+        if (reader.ioException() != null) {
+            throw new UncheckedIOException(reader.ioException());
+        }
+        return null;
     }
 
     /**

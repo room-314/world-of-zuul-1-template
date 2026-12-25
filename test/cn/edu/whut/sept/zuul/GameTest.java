@@ -157,4 +157,33 @@ class GameTest
         assertTrue(output.contains("Thank you for playing.  Good bye."));
         assertFalse(output.contains("You are in the computing admin office."));
     }
+
+    @Test
+    void emptyInputStreamEndsTheSessionWithoutAnUnknownCommand()
+    {
+        String output = ConsoleSession.playRaw(new String[0], "");
+
+        assertTrue(output.contains("Thank you for playing.  Good bye."));
+        assertFalse(output.contains("I don't know what you mean..."));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"help", "help\n", "help\r\n"})
+    void lastCommandRunsOnceBeforeEndOfInput(String input)
+    {
+        String output = ConsoleSession.playRaw(new String[0], input);
+
+        assertEquals(1, output.lines().filter("Your command words are:"::equals).count());
+        assertEquals(1, output.lines().filter(line -> line.contains("Good bye.")).count());
+        assertFalse(output.contains("I don't know what you mean..."));
+    }
+
+    @Test
+    void blankLineIsStillACommandBeforeEndOfInput()
+    {
+        String output = ConsoleSession.playRaw(new String[0], "\n");
+
+        assertEquals(1, output.lines().filter(line -> line.contains("I don't know what you mean...")).count());
+        assertTrue(output.contains("Thank you for playing.  Good bye."));
+    }
 }

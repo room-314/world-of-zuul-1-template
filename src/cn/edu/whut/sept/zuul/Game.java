@@ -91,15 +91,17 @@ public class Game
         return outside;
     }
 
-    /** 显示起点信息，逐条执行命令，收到不带参数的 {@code quit} 后结束本局。 */
+    /** 显示起点信息，逐条执行命令，收到有效的 {@code quit} 或输入流结束时告别。 */
     public void play()
     {
         printWelcome();
 
-        Result result;
-        do {
-            result = commands.execute(parser.getCommand());
-        } while (result == Result.CONTINUE);
+        while (true) {
+            Command command = parser.getCommand();
+            if (command == null || commands.execute(command) == Result.QUIT) {
+                break;
+            }
+        }
         System.out.println("Thank you for playing.  Good bye.");
     }
 
