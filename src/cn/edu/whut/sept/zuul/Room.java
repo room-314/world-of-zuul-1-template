@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 
 /**
  * 校园地图上的一个地点。每个方向最多有一个出口，房间内可以存放多件物品。
@@ -99,12 +98,11 @@ public class Room
      */
     private String getExitString()
     {
-        String returnString = "Exits:";
-        Set<String> keys = exits.keySet();
-        for (String exit : keys) {
-            returnString += " " + exit;
+        StringBuilder directions = new StringBuilder("Exits:");
+        for (String exit : exits.keySet()) {
+            directions.append(' ').append(exit);
         }
-        return returnString;
+        return directions.toString();
     }
 
     /**

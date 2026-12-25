@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -87,7 +88,8 @@ class RoomTest
         assertSame(office, lab.getExit("north"));
         // 出口顺序由 HashMap 决定，验证方向而不是拼接顺序。
         String description = lab.getLongDescription();
-        assertTrue(description.contains("east"));
-        assertTrue(description.contains("north"));
+        String prefix = "You are in a lab.\nExits: ";
+        assertTrue(description.startsWith(prefix));
+        assertEquals(Set.of("east", "north"), Set.of(description.substring(prefix.length()).split(" ")));
     }
 }
