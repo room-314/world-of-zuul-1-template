@@ -5,7 +5,7 @@ import java.util.List;
 import cn.edu.whut.sept.zuul.CommandRegistry.Result;
 
 /**
- * 管理一局 World of Zuul 游戏的校园地图、当前位置和命令循环。
+ * 管理一局 World of Zuul 游戏的校园地图、玩家和命令循环。
  * 创建实例时初始化地图，调用 {@link #play()} 后才开始读取玩家输入。
  *
  * @author Michael Kölling and David J. Barnes
@@ -17,23 +17,28 @@ public class Game
     private final Parser parser;
     /** 当前游戏的命令与处理方法，注册顺序即帮助中的显示顺序。 */
     private final CommandRegistry commands;
-    /** 玩家所在的房间，也是下一次移动的出发点。 */
-    private Room currentRoom;
+    /** 当前玩家，负责保存所在房间和可回退的路径。 */
+    private final Player player;
 
     /** 创建校园地图和解析器，将玩家置于校门外并注册可用命令。 */
     public Game()
     {
-        createRooms();
+        player = new Player(createRooms());
         parser = new Parser();
         commands = new CommandRegistry(this::unknownCommand);
         commands.register("go", this::goRoom);
         commands.register("quit", this::quit);
         commands.register("help", this::printHelp);
         commands.register("look", this::look);
+        commands.register("back", this::back);
     }
 
-    /** 创建校园的五个地点，布置物品，连接各处出口并设置起点。 */
-    private void createRooms()
+    /**
+     * 创建校园的五个地点，布置物品并连接各处出口。
+     *
+     * @return 玩家开始游戏时所在的校门外区域
+     */
+    private Room createRooms()
     {
         Room outside, theater, pub, lab, office;
 
@@ -64,7 +69,7 @@ public class Game
 
         office.setExit("west", lab);
 
-        currentRoom = outside;
+        return outside;
     }
 
     /** 显示起点信息，逐条执行命令，收到不带参数的 {@code quit} 后结束本局。 */
@@ -87,7 +92,13 @@ public class Game
         System.out.println("World of Zuul is a new, incredibly boring adventure game.");
         System.out.println("Type 'help' if you need help.");
         System.out.println();
-        System.out.println(currentRoom.getLongDescription());
+        printLocation();
+    }
+
+    /** 显示玩家当前所在的位置及其可用出口。 */
+    private void printLocation()
+    {
+        System.out.println(player.getCurrentRoom().getLongDescription());
     }
 
     /**
@@ -134,8 +145,8 @@ public class Game
             return Result.CONTINUE;
         }
 
-        System.out.println(currentRoom.getLongDescription());
-        List<Item> items = currentRoom.getItems();
+        printLocation();
+        List<Item> items = player.getCurrentRoom().getItems();
         if (items.isEmpty()) {
             System.out.println("Items: none");
             return Result.CONTINUE;
@@ -161,17 +172,31 @@ public class Game
             return Result.CONTINUE;
         }
 
-        String direction = command.getSecondWord();
-
-        // 先确认出口存在，避免无效方向将当前位置覆盖为 null。
-        Room nextRoom = currentRoom.getExit(direction);
-
-        if (nextRoom == null) {
-            System.out.println("There is no door!");
+        if (player.go(command.getSecondWord())) {
+            printLocation();
         }
         else {
-            currentRoom = nextRoom;
-            System.out.println(currentRoom.getLongDescription());
+            System.out.println("There is no door!");
+        }
+        return Result.CONTINUE;
+    }
+
+    /**
+     * 撤销一次成功移动并显示回到的房间。参数错误或没有历史时不改变位置。
+     *
+     * @param command 不带参数的 {@code back} 命令
+     * @return 继续读取命令
+     */
+    private Result back(Command command)
+    {
+        if (command.hasSecondWord()) {
+            System.out.println("Usage: back");
+        }
+        else if (player.back()) {
+            printLocation();
+        }
+        else {
+            System.out.println("There is no previous room.");
         }
         return Result.CONTINUE;
     }

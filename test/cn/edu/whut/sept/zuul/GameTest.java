@@ -26,7 +26,51 @@ class GameTest
         String output = play("help", "quit");
 
         assertTrue(output.contains("Your command words are:"));
-        assertTrue(output.contains("go  quit  help  look"));
+        assertTrue(output.contains("go  quit  help  look  back"));
+    }
+
+    @Test
+    void consecutiveBackCommandsPrintEachPreviousRoomInOrder()
+    {
+        String output = play("go south", "go east", "back", "back", "back", "quit");
+
+        String lab = "> You are in a computing lab.";
+        String office = "> You are in the computing admin office.";
+        String entrance = "> You are outside the main entrance of the university.";
+        assertEquals(List.of(lab, office, lab, entrance),
+                output.lines().filter(line -> line.startsWith("> You are ")).toList());
+        assertEquals(1, output.lines().filter("> There is no previous room."::equals).count());
+    }
+
+    @Test
+    void backAtStartLeavesPlayerAbleToMove()
+    {
+        String output = play("back", "go east", "quit");
+
+        assertTrue(output.contains("There is no previous room."));
+        assertTrue(output.contains("You are in a lecture theater."));
+    }
+
+    @Test
+    void backWithArgumentDoesNotConsumeHistory()
+    {
+        String output = play("go south", "back north", "look", "back", "look", "quit");
+
+        assertTrue(output.contains("Usage: back"));
+        assertTrue(output.contains("key (30 g)"));
+        assertTrue(output.contains("map (20 g)"));
+        assertFalse(output.contains("There is no previous room."));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"go", "go south", "look", "help", "quit now", "unknown"})
+    void commandsWithoutMovementLeaveBackHistoryIntact(String input)
+    {
+        // 如果未移动的命令也入栈，回退后向东会进入办公室，而不是演讲厅。
+        String output = play("go south", input, "back", "go east", "quit");
+
+        assertTrue(output.contains("You are in a lecture theater."));
+        assertFalse(output.contains("You are in the computing admin office."));
     }
 
     @Test
