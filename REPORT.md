@@ -101,3 +101,58 @@ java -cp target/classes cn.edu.whut.sept.zuul.Main
 | `GameTest` | 9 | 帮助列表、空白行和未知命令、分词、无效移动、退出条件 |
 
 移动失败后，仅检查错误提示不能证明玩家仍在原地。测试先执行 `go south` 进入实验室，再执行一次 `go south` 触发无效移动，最后执行 `go east`。若玩家仍在实验室，就会进入办公室；若程序误将位置重置到起点，就会进入演讲厅。这样可以通过后续行为验证玩家位置，无需访问 `Game` 的私有字段。
+
+## 4. 命令分派重构
+
+### 4.1 从两处维护到一次注册
+
+原版把合法命令写在 `CommandWords` 数组中，把处理逻辑写在 `Game.processCommand()` 的条件分支中。重构后，`Parser` 只拆分输入，保留命令词和参数。`Game` 在创建一局游戏时，将命令词和对应的处理方法一起注册：
+
+```java
+commands = new CommandRegistry(this::unknownCommand);
+commands.register("go", this::goRoom);
+commands.register("quit", this::quit);
+commands.register("help", this::printHelp);
+```
+
+`CommandRegistry` 用 `LinkedHashMap` 保存这些绑定。输入 `go south` 时，注册表按 `go` 查找并调用 `goRoom`，参数 `south` 由该方法解释。输入空白行或未注册的单词时，注册表调用 `unknownCommand`。`help` 直接读取注册表的键，按注册顺序列出命令。注册重名命令会立即报错，避免意外替换已有功能。
+
+处理方法返回的 `CONTINUE` 和 `QUIT` 描述主循环接下来做什么，而非操作是否成功。例如，移动成功和方向无效都应继续游戏；只有不带参数的 `quit` 才结束游戏。
+
+### 4.2 重构后的类图
+
+```mermaid
+classDiagram
+    Main ..> Game : 创建并启动
+    Game *-- Parser : 读取输入
+    Game *-- CommandRegistry : 注册和分派
+    Game --> Room : 当前位置
+    Room --> "0..*" Room : 方向出口
+    Parser ..> Command : 创建
+    CommandRegistry ..> Command : 按命令词查找
+    CommandRegistry --> Handler : 调用处理方法
+    Handler ..> Result : 返回循环动作
+
+    class CommandRegistry {
+        register(String word, Handler handler) void
+        execute(Command command) Result
+        words() List~String~
+    }
+    class Handler {
+        <<interface>>
+        execute(Command command) Result
+    }
+    class Result {
+        <<enumeration>>
+        CONTINUE
+        QUIT
+    }
+```
+
+`Handler` 和 `Result` 是 `CommandRegistry` 的内部类型。当前每个命令只需一个处理方法，用方法引用实现 `Handler` 接口即可。如果某个功能日后需要独立维护复杂状态，也可以把处理方法移到单独的对象中，不必改动主循环。
+
+### 4.3 如何验证可扩展性
+
+`CommandRegistryTest` 在注册前先解析测试输入 `inspect key extra`，随后注册仅用于测试的 `inspect`，检查它是否出现在帮助列表中、处理方法是否收到参数 `key`、返回值是否传回调用方。整个过程没有增加解析分支，也没有修改游戏的内置命令。
+
+执行 `mvn clean verify`，原有 12 个测试和新增的 10 个注册表测试全部通过。将相同的 10 行输入分别交给重构前后的程序，控制台输出逐字节一致。这里保留的是玩家使用的命令行行为；源码层面已移除 `CommandWords`、`Command.isUnknown()` 和 `Parser.showCommands()`。
