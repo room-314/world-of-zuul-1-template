@@ -4,10 +4,9 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
 import java.io.PrintStream;
 
-/** 控制台会话测试工具。替换标准流时，调用方应使用 JUnit 的 {@code @Isolated}。 */
+/** 每次使用单独的输入和输出，不改动测试进程的标准流。 */
 final class ConsoleSession
 {
     private ConsoleSession()
@@ -46,17 +45,10 @@ final class ConsoleSession
      */
     static String playRaw(String[] args, String input)
     {
-        InputStream originalIn = System.in;
-        PrintStream originalOut = System.out;
+        ByteArrayInputStream commands = new ByteArrayInputStream(input.getBytes(UTF_8));
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         try (PrintStream console = new PrintStream(output, true, UTF_8)) {
-            System.setIn(new ByteArrayInputStream(input.getBytes(UTF_8)));
-            System.setOut(console);
-            Main.main(args);
-        }
-        finally {
-            System.setIn(originalIn);
-            System.setOut(originalOut);
+            Main.run(args, commands, console);
         }
         return output.toString(UTF_8);
     }

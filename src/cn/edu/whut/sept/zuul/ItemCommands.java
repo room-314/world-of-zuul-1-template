@@ -1,5 +1,6 @@
 package cn.edu.whut.sept.zuul;
 
+import java.io.PrintStream;
 import java.util.List;
 
 import cn.edu.whut.sept.zuul.CommandRegistry.Result;
@@ -9,15 +10,19 @@ final class ItemCommands
 {
     /** 与移动命令共用的玩家，每次操作都以当前所在的房间为准。 */
     private final Player player;
+    /** 输出到当前游戏会话，不影响其他会话。 */
+    private final PrintStream out;
 
     /**
      * 为一名玩家创建物品命令处理器。
      *
      * @param player 当前游戏的玩家
+     * @param out 游戏会话的输出流
      */
-    ItemCommands(Player player)
+    ItemCommands(Player player, PrintStream out)
     {
         this.player = player;
+        this.out = out;
     }
 
     /**
@@ -29,11 +34,11 @@ final class ItemCommands
     Result look(Command command)
     {
         if (command.hasSecondWord()) {
-            System.out.println("Usage: look");
+            out.println("Usage: look");
             return Result.CONTINUE;
         }
         Room room = player.getCurrentRoom();
-        System.out.println(room.getLongDescription());
+        out.println(room.getLongDescription());
         printItems("Items", room.getItems());
         return Result.CONTINUE;
     }
@@ -47,14 +52,14 @@ final class ItemCommands
     Result take(Command command)
     {
         if (!command.hasSecondWord()) {
-            System.out.println("Usage: take <item>");
+            out.println("Usage: take <item>");
             return Result.CONTINUE;
         }
         String name = command.getSecondWord();
         switch (player.take(name)) {
-            case TAKEN -> System.out.println("Taken: " + name);
-            case NOT_FOUND -> System.out.println("There is no " + name + " here.");
-            case TOO_HEAVY -> System.out.printf("Too heavy! Remaining capacity: %d g.%n",
+            case TAKEN -> out.println("Taken: " + name);
+            case NOT_FOUND -> out.println("There is no " + name + " here.");
+            case TOO_HEAVY -> out.printf("Too heavy! Remaining capacity: %d g.%n",
                     player.getCapacityGrams() - player.getCarriedWeightGrams());
         }
         return Result.CONTINUE;
@@ -70,16 +75,16 @@ final class ItemCommands
     {
         String name = command.getSecondWord();
         if (!command.hasSecondWord()) {
-            System.out.println("Usage: drop <item> or drop all");
+            out.println("Usage: drop <item> or drop all");
         }
         else if (name.equals("all")) {
-            System.out.println(player.dropAll() == 0 ? "Your backpack is empty." : "Dropped all items.");
+            out.println(player.dropAll() == 0 ? "Your backpack is empty." : "Dropped all items.");
         }
         else if (player.drop(name)) {
-            System.out.println("Dropped: " + name);
+            out.println("Dropped: " + name);
         }
         else {
-            System.out.println("You are not carrying " + name + ".");
+            out.println("You are not carrying " + name + ".");
         }
         return Result.CONTINUE;
     }
@@ -93,14 +98,14 @@ final class ItemCommands
     Result items(Command command)
     {
         if (command.hasSecondWord()) {
-            System.out.println("Usage: items");
+            out.println("Usage: items");
             return Result.CONTINUE;
         }
         List<Item> roomItems = player.getCurrentRoom().getItems();
         printItems("Room items", roomItems);
-        System.out.printf("Room weight: %d g%n", Item.totalWeightGrams(roomItems));
+        out.printf("Room weight: %d g%n", Item.totalWeightGrams(roomItems));
         printItems("Backpack (" + player.getName() + ")", player.getItems());
-        System.out.printf("Carried: %d / %d g%n", player.getCarriedWeightGrams(), player.getCapacityGrams());
+        out.printf("Carried: %d / %d g%n", player.getCarriedWeightGrams(), player.getCapacityGrams());
         return Result.CONTINUE;
     }
 
@@ -113,13 +118,13 @@ final class ItemCommands
     Result eat(Command command)
     {
         if (!Item.MAGIC_COOKIE.name().equals(command.getSecondWord())) {
-            System.out.println("Usage: eat cookie");
+            out.println("Usage: eat cookie");
         }
         else if (player.eatCookie()) {
-            System.out.printf("You ate the magic cookie. New capacity: %d g.%n", player.getCapacityGrams());
+            out.printf("You ate the magic cookie. New capacity: %d g.%n", player.getCapacityGrams());
         }
         else {
-            System.out.println("You are not carrying a magic cookie.");
+            out.println("You are not carrying a magic cookie.");
         }
         return Result.CONTINUE;
     }
@@ -133,12 +138,12 @@ final class ItemCommands
     private void printItems(String heading, List<Item> items)
     {
         if (items.isEmpty()) {
-            System.out.println(heading + ": none");
+            out.println(heading + ": none");
             return;
         }
-        System.out.println(heading + ":");
+        out.println(heading + ":");
         for (Item item : items) {
-            System.out.printf("  - %s (%d g): %s%n", item.name(), item.weightGrams(), item.description());
+            out.printf("  - %s (%d g): %s%n", item.name(), item.weightGrams(), item.description());
         }
     }
 }

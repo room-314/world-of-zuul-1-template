@@ -8,12 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** 从命令行入口验证完整会话。替换标准输入输出期间不能并行运行其他测试。 */
-@Isolated
+/** 通过独立的命令输入与控制台输出验证完整游戏会话。 */
 class GameTest
 {
     @Test
@@ -23,6 +21,19 @@ class GameTest
 
         assertTrue(output.contains("Your command words are:"));
         assertTrue(output.contains("go  quit  help  look  back  take  drop  items  eat"));
+    }
+
+    @Test
+    void consecutiveSessionsKeepPlayerNamesAndInventoriesSeparate()
+    {
+        String first = ConsoleSession.playWithArgs(new String[] {"小林"}, "take map", "items", "quit");
+        String second = play("items", "quit");
+
+        assertTrue(first.contains("Backpack (小林):"));
+        assertTrue(first.contains("Carried: 20 / 5000 g"));
+        assertTrue(second.contains("Backpack (Explorer): none"));
+        assertTrue(second.contains("Room weight: 20 g"));
+        assertFalse(second.contains("小林"));
     }
 
     @Test

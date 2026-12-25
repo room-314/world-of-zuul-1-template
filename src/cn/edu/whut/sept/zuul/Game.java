@@ -1,5 +1,7 @@
 package cn.edu.whut.sept.zuul;
 
+import java.io.InputStream;
+import java.io.PrintStream;
 import java.util.concurrent.ThreadLocalRandom;
 
 import cn.edu.whut.sept.zuul.CommandRegistry.Result;
@@ -15,6 +17,8 @@ public class Game
 {
     /** 将玩家输入转换为命令的解析器。 */
     private final Parser parser;
+    /** 本局游戏的输出流，和物品命令处理器共用。 */
+    private final PrintStream out;
     /** 当前游戏的命令与处理方法，注册顺序即帮助中的显示顺序。 */
     private final CommandRegistry commands;
     /** 当前玩家，负责保存所在房间和可回退的路径。 */
@@ -33,9 +37,22 @@ public class Game
      */
     public Game(String playerName)
     {
+        this(playerName, System.in, System.out);
+    }
+
+    /**
+     * 创建拥有独立输入与输出的游戏会话。
+     *
+     * @param playerName 在背包清单中显示的玩家姓名
+     * @param input 本局命令的来源
+     * @param output 本局提示符、描述和命令结果的输出目的地
+     */
+    Game(String playerName, InputStream input, PrintStream output)
+    {
         player = new Player(playerName, createRooms());
-        parser = new Parser();
-        ItemCommands itemCommands = new ItemCommands(player);
+        parser = new Parser(input);
+        out = output;
+        ItemCommands itemCommands = new ItemCommands(player, out);
         commands = new CommandRegistry(this::unknownCommand);
         commands.register("go", this::goRoom);
         commands.register("quit", this::quit);
@@ -97,29 +114,31 @@ public class Game
         printWelcome();
 
         while (true) {
+            out.print("> ");
+            out.flush();
             Command command = parser.getCommand();
             if (command == null || commands.execute(command) == Result.QUIT) {
                 break;
             }
         }
-        System.out.println("Thank you for playing.  Good bye.");
+        out.println("Thank you for playing.  Good bye.");
     }
 
     /** 显示欢迎语、帮助提示和当前房间的描述。 */
     private void printWelcome()
     {
-        System.out.println();
-        System.out.println("Welcome to the World of Zuul!");
-        System.out.println("World of Zuul is a new, incredibly boring adventure game.");
-        System.out.println("Type 'help' if you need help.");
-        System.out.println();
+        out.println();
+        out.println("Welcome to the World of Zuul!");
+        out.println("World of Zuul is a new, incredibly boring adventure game.");
+        out.println("Type 'help' if you need help.");
+        out.println();
         printLocation();
     }
 
     /** 显示玩家当前所在的位置及其可用出口。 */
     private void printLocation()
     {
-        System.out.println(player.getCurrentRoom().getLongDescription());
+        out.println(player.getCurrentRoom().getLongDescription());
     }
 
     /**
@@ -130,7 +149,7 @@ public class Game
      */
     private Result unknownCommand(Command command)
     {
-        System.out.println("I don't know what you mean...");
+        out.println("I don't know what you mean...");
         return Result.CONTINUE;
     }
 
@@ -142,16 +161,16 @@ public class Game
      */
     private Result printHelp(Command command)
     {
-        System.out.println("You are lost. You are alone. You wander");
-        System.out.println("around at the university.");
-        System.out.println("A magic cookie is hidden in the pub or the office.");
-        System.out.println("Use 'take cookie' before 'eat cookie'. Use 'drop all' to empty your backpack.");
-        System.out.println();
-        System.out.println("Your command words are:");
+        out.println("You are lost. You are alone. You wander");
+        out.println("around at the university.");
+        out.println("A magic cookie is hidden in the pub or the office.");
+        out.println("Use 'take cookie' before 'eat cookie'. Use 'drop all' to empty your backpack.");
+        out.println();
+        out.println("Your command words are:");
         for (String word : commands.words()) {
-            System.out.print(word + "  ");
+            out.print(word + "  ");
         }
-        System.out.println();
+        out.println();
         return Result.CONTINUE;
     }
 
@@ -164,7 +183,7 @@ public class Game
     private Result goRoom(Command command)
     {
         if (!command.hasSecondWord()) {
-            System.out.println("Go where?");
+            out.println("Go where?");
             return Result.CONTINUE;
         }
 
@@ -172,7 +191,7 @@ public class Game
             printLocation();
         }
         else {
-            System.out.println("There is no door!");
+            out.println("There is no door!");
         }
         return Result.CONTINUE;
     }
@@ -186,13 +205,13 @@ public class Game
     private Result back(Command command)
     {
         if (command.hasSecondWord()) {
-            System.out.println("Usage: back");
+            out.println("Usage: back");
         }
         else if (player.back()) {
             printLocation();
         }
         else {
-            System.out.println("There is no previous room.");
+            out.println("There is no previous room.");
         }
         return Result.CONTINUE;
     }
@@ -206,7 +225,7 @@ public class Game
     private Result quit(Command command)
     {
         if (command.hasSecondWord()) {
-            System.out.println("Quit what?");
+            out.println("Quit what?");
             return Result.CONTINUE;
         }
         return Result.QUIT;

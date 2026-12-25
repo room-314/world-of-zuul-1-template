@@ -8,10 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.Isolated;
 
 /** 从玩家视角验证物品命令、地图和背包的协作。 */
-@Isolated
 class ItemCommandsTest
 {
     @Test
