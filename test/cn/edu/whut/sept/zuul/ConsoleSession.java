@@ -1,0 +1,52 @@
+package cn.edu.whut.sept.zuul;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.PrintStream;
+
+/** 控制台会话测试工具。替换标准流时，调用方应使用 JUnit 的 {@code @Isolated}。 */
+final class ConsoleSession
+{
+    private ConsoleSession()
+    {
+    }
+
+    /**
+     * 使用默认玩家从命令行入口运行游戏。
+     *
+     * @param commands 每个字符串代表一行输入，至少包含一条有效退出命令
+     * @return 本局的完整控制台输出
+     */
+    static String play(String... commands)
+    {
+        return playWithArgs(new String[0], commands);
+    }
+
+    /**
+     * 用指定启动参数和预设输入运行一局游戏，即使游戏抛出异常也要恢复标准流。
+     *
+     * @param args 传给游戏入口的启动参数
+     * @param commands 逐行输入的命令
+     * @return 本局的完整控制台输出
+     */
+    static String playWithArgs(String[] args, String... commands)
+    {
+        InputStream originalIn = System.in;
+        PrintStream originalOut = System.out;
+        byte[] input = (String.join("\n", commands) + "\n").getBytes(UTF_8);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try (PrintStream console = new PrintStream(output, true, UTF_8)) {
+            System.setIn(new ByteArrayInputStream(input));
+            System.setOut(console);
+            Main.main(args);
+        }
+        finally {
+            System.setIn(originalIn);
+            System.setOut(originalOut);
+        }
+        return output.toString(UTF_8);
+    }
+}

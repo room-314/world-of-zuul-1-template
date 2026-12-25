@@ -1,14 +1,10 @@
 package cn.edu.whut.sept.zuul;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
+import static cn.edu.whut.sept.zuul.ConsoleSession.play;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.io.PrintStream;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -26,7 +22,7 @@ class GameTest
         String output = play("help", "quit");
 
         assertTrue(output.contains("Your command words are:"));
-        assertTrue(output.contains("go  quit  help  look  back"));
+        assertTrue(output.contains("go  quit  help  look  back  take  drop  items"));
     }
 
     @Test
@@ -160,29 +156,5 @@ class GameTest
         assertTrue(output.contains("You are in a computing lab."));
         assertTrue(output.contains("Thank you for playing.  Good bye."));
         assertFalse(output.contains("You are in the computing admin office."));
-    }
-
-    /**
-     * 用预设输入运行一局游戏，即使游戏抛出异常也要恢复标准流。
-     *
-     * @param commands 每个字符串代表一行输入，至少包含一条有效退出命令
-     * @return 本局的完整控制台输出
-     */
-    private String play(String... commands)
-    {
-        InputStream originalIn = System.in;
-        PrintStream originalOut = System.out;
-        byte[] input = (String.join("\n", commands) + "\n").getBytes(UTF_8);
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
-        try (PrintStream console = new PrintStream(output, true, UTF_8)) {
-            System.setIn(new ByteArrayInputStream(input));
-            System.setOut(console);
-            Main.main(new String[0]);
-        }
-        finally {
-            System.setIn(originalIn);
-            System.setOut(originalOut);
-        }
-        return output.toString(UTF_8);
     }
 }

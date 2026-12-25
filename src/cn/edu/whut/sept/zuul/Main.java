@@ -11,11 +11,12 @@ public class Main
     /**
      * 启动一局游戏，从标准输入读取命令，直到玩家退出。
      *
-     * @param args 命令行参数，当前版本不使用
+     * @param args 可选的玩家姓名，未提供时使用默认名称
      */
     public static void main(String[] args)
     {
-        Game game = new Game();
+        String name = String.join(" ", args).strip();
+        Game game = name.isEmpty() ? new Game() : new Game(name);
         game.play();
     }
 }

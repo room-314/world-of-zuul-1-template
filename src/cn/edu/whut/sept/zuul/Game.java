@@ -1,7 +1,5 @@
 package cn.edu.whut.sept.zuul;
 
-import java.util.List;
-
 import cn.edu.whut.sept.zuul.CommandRegistry.Result;
 
 /**
@@ -20,17 +18,31 @@ public class Game
     /** 当前玩家，负责保存所在房间和可回退的路径。 */
     private final Player player;
 
-    /** 创建校园地图和解析器，将玩家置于校门外并注册可用命令。 */
+    /** 使用默认玩家姓名开始一局游戏。 */
     public Game()
     {
-        player = new Player(createRooms());
+        this(Player.DEFAULT_NAME);
+    }
+
+    /**
+     * 创建校园地图和解析器，将玩家置于校门外并注册可用命令。
+     *
+     * @param playerName 在背包清单中显示的玩家姓名
+     */
+    public Game(String playerName)
+    {
+        player = new Player(playerName, createRooms());
         parser = new Parser();
+        ItemCommands itemCommands = new ItemCommands(player);
         commands = new CommandRegistry(this::unknownCommand);
         commands.register("go", this::goRoom);
         commands.register("quit", this::quit);
         commands.register("help", this::printHelp);
-        commands.register("look", this::look);
+        commands.register("look", itemCommands::look);
         commands.register("back", this::back);
+        commands.register("take", itemCommands::take);
+        commands.register("drop", itemCommands::drop);
+        commands.register("items", itemCommands::items);
     }
 
     /**
@@ -129,33 +141,6 @@ public class Game
             System.out.print(word + "  ");
         }
         System.out.println();
-        return Result.CONTINUE;
-    }
-
-    /**
-     * 查看当前位置、出口和每件物品的名称、重量及描述，不改变房间状态。
-     *
-     * @param command 不带参数的 {@code look} 命令
-     * @return 继续读取命令
-     */
-    private Result look(Command command)
-    {
-        if (command.hasSecondWord()) {
-            System.out.println("Usage: look");
-            return Result.CONTINUE;
-        }
-
-        printLocation();
-        List<Item> items = player.getCurrentRoom().getItems();
-        if (items.isEmpty()) {
-            System.out.println("Items: none");
-            return Result.CONTINUE;
-        }
-
-        System.out.println("Items:");
-        for (Item item : items) {
-            System.out.printf("  - %s (%d g): %s%n", item.name(), item.weightGrams(), item.description());
-        }
         return Result.CONTINUE;
     }
 
