@@ -1,5 +1,7 @@
 package cn.edu.whut.sept.zuul;
 
+import cn.edu.whut.sept.zuul.CommandRegistry.Result;
+
 /**
  * 管理一局 World of Zuul 游戏的校园地图、当前位置和命令循环。
  * 创建实例时初始化地图，调用 {@link #play()} 后才开始读取玩家输入。
@@ -10,15 +12,21 @@ package cn.edu.whut.sept.zuul;
 public class Game
 {
     /** 将玩家输入转换为命令的解析器。 */
-    private Parser parser;
+    private final Parser parser;
+    /** 当前游戏的命令与处理方法，注册顺序即帮助中的显示顺序。 */
+    private final CommandRegistry commands;
     /** 玩家所在的房间，也是下一次移动的出发点。 */
     private Room currentRoom;
 
-    /** 创建校园地图和解析器，将玩家置于校门外。 */
+    /** 创建校园地图和解析器，将玩家置于校门外并注册可用命令。 */
     public Game()
     {
         createRooms();
         parser = new Parser();
+        commands = new CommandRegistry(this::unknownCommand);
+        commands.register("go", this::goRoom);
+        commands.register("quit", this::quit);
+        commands.register("help", this::printHelp);
     }
 
     /** 创建校园的五个地点，连接各处出口并设置起点。 */
@@ -55,11 +63,10 @@ public class Game
     {
         printWelcome();
 
-        boolean finished = false;
-        while (!finished) {
-            Command command = parser.getCommand();
-            finished = processCommand(command);
-        }
+        Result result;
+        do {
+            result = commands.execute(parser.getCommand());
+        } while (result == Result.CONTINUE);
         System.out.println("Thank you for playing.  Good bye.");
     }
 
@@ -75,54 +82,47 @@ public class Game
     }
 
     /**
-     * 根据命令词执行操作。无法识别命令时提示玩家并继续读取输入。
+     * 提示玩家当前输入无法识别，不改变游戏状态。
      *
-     * @param command 解析器从一行输入生成的命令
-     * @return 应结束游戏时返回 {@code true}，否则返回 {@code false}
+     * @param command 命令词缺失或未注册的输入
+     * @return 继续读取命令
      */
-    private boolean processCommand(Command command)
+    private Result unknownCommand(Command command)
     {
-        boolean wantToQuit = false;
-
-        // 未知命令的命令词为 null，必须在比较命令词之前处理。
-        if (command.isUnknown()) {
-            System.out.println("I don't know what you mean...");
-            return false;
-        }
-
-        String commandWord = command.getCommandWord();
-        if (commandWord.equals("help")) {
-            printHelp();
-        }
-        else if (commandWord.equals("go")) {
-            goRoom(command);
-        }
-        else if (commandWord.equals("quit")) {
-            wantToQuit = quit(command);
-        }
-        return wantToQuit;
+        System.out.println("I don't know what you mean...");
+        return Result.CONTINUE;
     }
 
-    /** 执行 {@code help}，列出解析器能够识别的命令词。 */
-    private void printHelp()
+    /**
+     * 执行 {@code help}，按注册顺序列出可执行的命令词。
+     *
+     * @param command 帮助命令，忽略附加参数
+     * @return 继续读取命令
+     */
+    private Result printHelp(Command command)
     {
         System.out.println("You are lost. You are alone. You wander");
         System.out.println("around at the university.");
         System.out.println();
         System.out.println("Your command words are:");
-        parser.showCommands();
+        for (String word : commands.words()) {
+            System.out.print(word + "  ");
+        }
+        System.out.println();
+        return Result.CONTINUE;
     }
 
     /**
      * 沿指定方向移动并显示目的地。缺少方向或找不到出口时，玩家留在原地。
      *
      * @param command 移动命令，第二个单词指定方向
+     * @return 无论移动是否成功，都继续读取命令
      */
-    private void goRoom(Command command)
+    private Result goRoom(Command command)
     {
         if (!command.hasSecondWord()) {
             System.out.println("Go where?");
-            return;
+            return Result.CONTINUE;
         }
 
         String direction = command.getSecondWord();
@@ -137,22 +137,21 @@ public class Game
             currentRoom = nextRoom;
             System.out.println(currentRoom.getLongDescription());
         }
+        return Result.CONTINUE;
     }
 
     /**
      * 判断是否接受退出请求。带参数的 {@code quit} 只显示提示，不结束游戏。
      *
      * @param command 玩家输入的退出命令
-     * @return 命令不带参数时返回 {@code true}
+     * @return 不带参数时结束游戏，否则继续读取命令
      */
-    private boolean quit(Command command)
+    private Result quit(Command command)
     {
         if (command.hasSecondWord()) {
             System.out.println("Quit what?");
-            return false;
+            return Result.CONTINUE;
         }
-        else {
-            return true;
-        }
+        return Result.QUIT;
     }
 }

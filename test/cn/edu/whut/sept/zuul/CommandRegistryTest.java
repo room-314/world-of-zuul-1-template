@@ -22,10 +22,12 @@ class CommandRegistryTest
     void registeringACommandMakesItExecutableAndVisibleInHelp()
     {
         CommandRegistry registry = new CommandRegistry(command -> fail("未命中已注册的命令"));
-        Command input = new Command("inspect", "key");
+        // 在注册前解析新命令，证明解析器不需要预先知道命令词。
+        Command input = Parser.parse("  inspect\tkey  extra");
         registry.register("wait", command -> Result.CONTINUE);
         registry.register("inspect", command -> {
             assertSame(input, command);
+            assertEquals("key", command.getSecondWord());
             return Result.QUIT;
         });
 
