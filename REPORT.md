@@ -1,5 +1,18 @@
 # World of Zuul 实训报告
 
+本项目保留了样例的文字命令入口，重构了命令分派，完成了课程建议中的第 1、3、5、7 项扩充。多级回退已经覆盖单步回退，不重复计为两项。
+
+| 课程内容 | 报告位置 | 复查方法 |
+| --- | --- | --- |
+| 样例结构、UML 与源码标注 | 第 1～3 节 | 对照原版六个类和一次 `go south` 的调用过程 |
+| 命令分派重构 | 第 4 节 | `CommandRegistryTest` 验证新增命令不必修改解析器 |
+| 房间物品（1）、多级回退（3） | 第 5、6 节 | 从校门口执行 `go south`、`look`、`go east`、`back`、`back` |
+| 玩家、背包和魔法饼干（5） | 第 7 节 | 按第 7.3 节在同一局里验证吃饼干前后能否拾取打印机 |
+| 单元测试与质量改进 | 第 8 节、第 9.3 节 | 在项目根目录执行 `mvn clean verify` |
+| 单机图形界面（7） | 第 9 节 | 按 [README](README.md) 启动，比较拾取前后的画面与负重 |
+
+下文按开发顺序记录各阶段的类图和测试结果。**当前版本的整体类图见第 9.2 节，最终测试结果见第 9.3 节。**
+
 ## 1. 样例工程结构
 
 游戏从 `Main.main()` 启动。`Game` 创建校园地图，把当前位置设为校门外，然后在 `play()` 中反复读取并执行命令。原版支持 `go`、`help` 和 `quit`。
@@ -119,7 +132,7 @@ commands.register("help", this::printHelp);
 
 处理方法返回的 `CONTINUE` 和 `QUIT` 描述主循环接下来做什么，而非操作是否成功。例如，移动成功和方向无效都应继续游戏；只有不带参数的 `quit` 才结束游戏。
 
-### 4.2 重构后的类图
+### 4.2 命令分派重构时的类图（引入 Player 前）
 
 ```mermaid
 classDiagram
@@ -357,23 +370,31 @@ SpotBugs 报告的两项提示与上述运行时异常不同，分别是：
 
 其余四处地点以地图和文字呈现。实验室里的钥匙和门牌线索没有改变原有通行规则；进入办公室不要求持有钥匙。控制台依旧可以直接输入英文命令，图形界面不需要解析这些命令的输出。
 
-### 9.2 两个入口共用哪些代码
+### 9.2 当前版本整体类图
 
 ```mermaid
 classDiagram
-    Main --> Game
-    Game --> ItemCommands
+    Main ..> Game : 创建并启动
+    Game *-- Parser : 读取命令
+    Parser ..> Command : 创建
+    Game *-- CommandRegistry : 注册和分派
+    CommandRegistry ..> Command : 查找处理方法
+    Game ..> ItemCommands : 注册物品操作
     Game ..> Campus : 创建校园
-    Game --> Player : 移动
+    Game *-- Player : 命令行会话
     ItemCommands --> Player : 转移物品
-    SwingMain --> AdventurePanel
+    SwingMain ..> AdventurePanel : 创建面板
+    SwingMain ..> AdventureMenu : 创建菜单
     AdventurePanel --> AdventureMenu : 选择和确认
-    AdventurePanel --> PixelScreen : 绘制和命中检测
+    AdventurePanel *-- PixelScreen : 绘制和命中检测
     PixelScreen ..> AdventureMenu : 读取预览
     AdventureMenu ..> Campus : 创建校园
-    AdventureMenu --> Player : 移动和转移物品
+    AdventureMenu *-- Player : 图形会话
     Campus --> Room : 连接出口
-    Player --> Room : 当前位置和路径
+    Player --> "1..*" Room : 当前位置和路径
+    Room --> "0..*" Room : 方向出口
+    Room o-- "0..*" Item : 房间物品
+    Player o-- "0..*" Item : 随身物品
 ```
 
 原先 `Game.createRooms()` 是私有方法。如果在 Swing 入口再写一次，很容易让地图连线、物品重量和随机饼干的位置发生偏差。现在用 `Campus` 建立一局独立的校园，`Player` 继续管理移动、回退、负重检查和物品转移。图形菜单只从当前房间查询出口，不能靠点击地图跨越房间。
