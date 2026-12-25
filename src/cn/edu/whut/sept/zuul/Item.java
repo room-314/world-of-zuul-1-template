@@ -1,0 +1,31 @@
+package cn.edu.whut.sept.zuul;
+
+/**
+ * 校园中可以放入房间的物品。名称用于命令输入，描述用于说明外观或用途。
+ * 重量统一用整数克表示，便于精确累加。
+ *
+ * @param name 不含空白字符的物品名，例如 {@code key}
+ * @param description 供玩家阅读的非空描述
+ * @param weightGrams 以克为单位的正整数重量
+ */
+public record Item(String name, String description, int weightGrams)
+{
+    /**
+     * 创建物品并检查其属性。
+     *
+     * @throws IllegalArgumentException 名称不是单个单词、描述为空或重量不为正数
+     */
+    public Item
+    {
+        // 解析器只保留一个参数，因此物品名也必须能用一个单词表示。
+        if (name == null || name.isEmpty() || name.chars().anyMatch(Character::isWhitespace)) {
+            throw new IllegalArgumentException("An item name must be a single word");
+        }
+        if (description == null || description.isBlank()) {
+            throw new IllegalArgumentException("An item needs a description");
+        }
+        if (weightGrams <= 0) {
+            throw new IllegalArgumentException("Item weight must be positive");
+        }
+    }
+}

@@ -3,11 +3,14 @@ package cn.edu.whut.sept.zuul;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-/** 验证房间之间的连接规则，不依赖游戏预设的校园地图。 */
+/** 验证房间的连接规则和物品存放，不依赖游戏预设的校园地图。 */
 class RoomTest
 {
     @Test
@@ -18,6 +21,45 @@ class RoomTest
         assertEquals("in a lab", room.getShortDescription());
         assertEquals("You are in a lab.\nExits:", room.getLongDescription());
         assertNull(room.getExit("east"));
+    }
+
+    @Test
+    void roomsKeepSeparateListsAndPreserveSameNamedItems()
+    {
+        Room lab = new Room("in a lab");
+        Room office = new Room("in an office");
+        Item brassKey = new Item("key", "a brass key", 30);
+        Item ironKey = new Item("key", "an iron key", 45);
+
+        lab.addItem(brassKey);
+        lab.addItem(ironKey);
+
+        assertEquals(List.of(brassKey, ironKey), lab.getItems());
+        assertTrue(office.getItems().isEmpty());
+    }
+
+    @Test
+    void itemsAreReturnedAsAnImmutableSnapshot()
+    {
+        Room lab = new Room("in a lab");
+        Item key = new Item("key", "a brass key", 30);
+        lab.addItem(key);
+        List<Item> snapshot = lab.getItems();
+
+        lab.addItem(new Item("map", "a campus map", 20));
+
+        assertEquals(List.of(key), snapshot);
+        assertThrows(UnsupportedOperationException.class, snapshot::clear);
+        assertEquals(2, lab.getItems().size());
+    }
+
+    @Test
+    void nullCannotBeAddedAsAnItem()
+    {
+        Room room = new Room("in a lab");
+
+        assertThrows(NullPointerException.class, () -> room.addItem(null));
+        assertTrue(room.getItems().isEmpty());
     }
 
     @Test

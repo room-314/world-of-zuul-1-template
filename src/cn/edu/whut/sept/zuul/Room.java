@@ -1,20 +1,25 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
- * 校园地图上的一个地点。每个方向最多有一个出口，不同方向可以通往同一房间。
+ * 校园地图上的一个地点。每个方向最多有一个出口，房间内可以存放多件物品。
  */
 public class Room
 {
     /** 描述位置的短语，例如 {@code in a computing lab}。 */
-    private String description;
+    private final String description;
     /** 从方向名到相邻房间的单向映射。 */
-    private HashMap<String, Room> exits;
+    private final HashMap<String, Room> exits;
+    /** 按放入顺序保存物品，同名物品不会相互覆盖。 */
+    private final List<Item> items = new ArrayList<>();
 
     /**
-     * 创建一个尚未连接任何出口的房间。
+     * 创建一个没有出口和物品的房间。
      *
      * @param description 房间的位置描述，不包含出口信息
      */
@@ -22,6 +27,27 @@ public class Room
     {
         this.description = description;
         exits = new HashMap<>();
+    }
+
+    /**
+     * 将一件物品放入当前房间。
+     *
+     * @param item 要放入的物品
+     * @throws NullPointerException 物品为 {@code null}
+     */
+    public void addItem(Item item)
+    {
+        items.add(Objects.requireNonNull(item));
+    }
+
+    /**
+     * 查看房间内的全部物品。调用者不能通过返回值增删房间中的物品。
+     *
+     * @return 按放入顺序排列的只读快照，房间为空时返回空列表
+     */
+    public List<Item> getItems()
+    {
+        return List.copyOf(items);
     }
 
     /**
