@@ -105,6 +105,26 @@ final class ItemCommands
     }
 
     /**
+     * 尝试吃掉随身携带的魔法饼干，成功时显示新的负重上限。
+     *
+     * @param command 参数必须为 {@code cookie} 的 {@code eat} 命令
+     * @return 继续读取命令
+     */
+    Result eat(Command command)
+    {
+        if (!Item.MAGIC_COOKIE.name().equals(command.getSecondWord())) {
+            System.out.println("Usage: eat cookie");
+        }
+        else if (player.eatCookie()) {
+            System.out.printf("You ate the magic cookie. New capacity: %d g.%n", player.getCapacityGrams());
+        }
+        else {
+            System.out.println("You are not carrying a magic cookie.");
+        }
+        return Result.CONTINUE;
+    }
+
+    /**
      * 按存放顺序打印清单，空列表也显示明确提示。
      *
      * @param heading 清单标题

@@ -14,6 +14,8 @@ public final class Player
 {
     /** 未指定姓名时使用的玩家名。 */
     public static final String DEFAULT_NAME = "Explorer";
+    /** 每吃一块魔法饼干可增加的负重上限（克）。 */
+    private static final int COOKIE_BONUS_GRAMS = 2000;
 
     /** 拾取结果，用于区分找不到物品和负重不足。 */
     public enum TakeResult
@@ -196,6 +198,21 @@ public final class Player
         backpack.forEach(room::addItem);
         backpack.clear();
         return count;
+    }
+
+    /**
+     * 消耗背包中的一块魔法饼干并提高本局的负重上限。
+     * 不消耗房间里的饼干或仅仅名称相同的普通物品。
+     *
+     * @return 成功消耗魔法饼干时返回 {@code true}
+     */
+    public boolean eatCookie()
+    {
+        if (!backpack.remove(Item.MAGIC_COOKIE)) {
+            return false;
+        }
+        capacityGrams += COOKIE_BONUS_GRAMS;
+        return true;
     }
 
     /**

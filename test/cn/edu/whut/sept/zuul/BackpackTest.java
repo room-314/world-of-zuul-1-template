@@ -126,4 +126,47 @@ class BackpackTest
         assertEquals(TakeResult.TOO_HEAVY, player.take("crate"));
         assertEquals(List.of(crate), lab.getItems());
     }
+
+    @Test
+    void cookieMustBeCarriedAndCanOnlyBeConsumedOnce()
+    {
+        lab.addItem(Item.MAGIC_COOKIE);
+        assertFalse(player.eatCookie());
+        assertEquals(5000, player.getCapacityGrams());
+        assertEquals(TakeResult.TAKEN, player.take("cookie"));
+        assertEquals(50, player.getCarriedWeightGrams());
+
+        assertTrue(player.eatCookie());
+        assertEquals(0, player.getCarriedWeightGrams());
+        assertFalse(player.eatCookie());
+        assertEquals(7000, player.getCapacityGrams());
+        assertTrue(lab.getItems().isEmpty());
+    }
+
+    @Test
+    void anOrdinaryCookieDoesNotGrantExtraCapacity()
+    {
+        Item ordinary = new Item("cookie", "an oatmeal cookie", 40);
+        lab.addItem(ordinary);
+        player.take("cookie");
+
+        assertFalse(player.eatCookie());
+        assertEquals(5000, player.getCapacityGrams());
+        assertEquals(List.of(ordinary), player.getItems());
+    }
+
+    @Test
+    void droppedCookieOnlyBenefitsThePlayerWhoEatsIt()
+    {
+        Player other = new Player("Lee", lab);
+        lab.addItem(Item.MAGIC_COOKIE);
+        player.take("cookie");
+        player.drop("cookie");
+
+        assertFalse(player.eatCookie());
+        assertEquals(TakeResult.TAKEN, other.take("cookie"));
+        assertTrue(other.eatCookie());
+        assertEquals(5000, player.getCapacityGrams());
+        assertEquals(7000, other.getCapacityGrams());
+    }
 }

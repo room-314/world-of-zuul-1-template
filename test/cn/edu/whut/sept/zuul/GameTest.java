@@ -22,7 +22,7 @@ class GameTest
         String output = play("help", "quit");
 
         assertTrue(output.contains("Your command words are:"));
-        assertTrue(output.contains("go  quit  help  look  back  take  drop  items"));
+        assertTrue(output.contains("go  quit  help  look  back  take  drop  items  eat"));
     }
 
     @Test

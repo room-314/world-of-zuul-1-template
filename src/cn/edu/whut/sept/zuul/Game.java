@@ -1,5 +1,7 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.concurrent.ThreadLocalRandom;
+
 import cn.edu.whut.sept.zuul.CommandRegistry.Result;
 
 /**
@@ -43,6 +45,7 @@ public class Game
         commands.register("take", itemCommands::take);
         commands.register("drop", itemCommands::drop);
         commands.register("items", itemCommands::items);
+        commands.register("eat", itemCommands::eat);
     }
 
     /**
@@ -66,6 +69,10 @@ public class Game
         lab.addItem(new Item("notebook", "a notebook full of circuit diagrams", 300));
         office.addItem(new Item("printer", "a printer with a paper jam", 6500));
         pub.addItem(new Item("mug", "a chipped university mug", 350));
+
+        // 只在建图时随机选择一次，玩家离开再返回时不会重新生成饼干。
+        Room hidingPlace = ThreadLocalRandom.current().nextBoolean() ? pub : office;
+        hidingPlace.addItem(Item.MAGIC_COOKIE);
 
         // setExit 只设置单向出口，返程方向需要在相邻房间中另行设置。
         outside.setExit("east", theater);
@@ -135,6 +142,8 @@ public class Game
     {
         System.out.println("You are lost. You are alone. You wander");
         System.out.println("around at the university.");
+        System.out.println("A magic cookie is hidden in the pub or the office.");
+        System.out.println("Use 'take cookie' before 'eat cookie'. Use 'drop all' to empty your backpack.");
         System.out.println();
         System.out.println("Your command words are:");
         for (String word : commands.words()) {

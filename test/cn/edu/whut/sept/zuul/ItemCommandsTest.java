@@ -69,4 +69,42 @@ class ItemCommandsTest
         assertTrue(output.contains("Room weight: 20 g"));
         assertTrue(output.contains("Carried: 0 / 5000 g"));
     }
+
+    @Test
+    void oneCookieInEitherHidingPlaceAllowsPickingUpThePrinter()
+    {
+        // 在同一局中搜索两个候选地点，不假设随机数会给出特定结果。
+        String output = play("go west", "take cookie", "back", "go south", "go east", "take cookie",
+                "items", "take printer", "eat cookie", "take printer", "eat cookie", "items", "quit");
+
+        assertEquals(1, output.lines().filter("> Taken: cookie"::equals).count());
+        assertEquals(1, output.lines().filter("> There is no cookie here."::equals).count());
+        assertTrue(output.contains("Too heavy! Remaining capacity: 4950 g."));
+        assertTrue(output.contains("New capacity: 7000 g."));
+        assertTrue(output.contains("Taken: printer"));
+        assertTrue(output.contains("You are not carrying a magic cookie."));
+        assertTrue(output.contains("Room items: none"));
+        assertEquals(List.of("Carried: 50 / 5000 g", "Carried: 6500 / 7000 g"),
+                output.lines().filter(line -> line.startsWith("Carried:")).toList());
+    }
+
+    @Test
+    void cookieDoesNotRespawnOnRevisitingEitherRoom()
+    {
+        String output = play("go west", "take cookie", "back", "go west", "look", "back",
+                "go south", "go east", "take cookie", "back", "go east", "look", "quit");
+
+        assertEquals(1, output.lines().filter("> Taken: cookie"::equals).count());
+        assertFalse(output.contains("cookie (50 g)"));
+    }
+
+    @Test
+    void eatRequiresCookieAsItsArgument()
+    {
+        String output = play("take map", "eat", "eat map", "eat cookie", "items", "quit");
+
+        assertEquals(2, output.lines().filter("> Usage: eat cookie"::equals).count());
+        assertTrue(output.contains("You are not carrying a magic cookie."));
+        assertTrue(output.contains("Carried: 20 / 5000 g"));
+    }
 }

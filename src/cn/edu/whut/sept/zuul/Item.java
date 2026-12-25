@@ -12,6 +12,9 @@ import java.util.List;
  */
 public record Item(String name, String description, int weightGrams)
 {
+    /** 每局投放一块的魔法饼干，需先拾取才能食用。 */
+    public static final Item MAGIC_COOKIE = new Item("cookie", "a magic cookie that increases carrying capacity", 50);
+
     /**
      * 创建物品并检查其属性。
      *
