@@ -156,3 +156,46 @@ classDiagram
 `CommandRegistryTest` 在注册前先解析测试输入 `inspect key extra`，随后注册仅用于测试的 `inspect`，检查它是否出现在帮助列表中、处理方法是否收到参数 `key`、返回值是否传回调用方。整个过程没有增加解析分支，也没有修改游戏的内置命令。
 
 执行 `mvn clean verify`，原有 12 个测试和新增的 10 个注册表测试全部通过。将相同的 10 行输入分别交给重构前后的程序，控制台输出逐字节一致。这里保留的是玩家使用的命令行行为；源码层面已移除 `CommandWords`、`Command.isUnknown()` 和 `Parser.showCommands()`。
+
+## 5. 功能扩充一：房间物品与 `look`
+
+### 5.1 物品如何存放
+
+`Item` 是不可变的 Java 记录类。名称只占一个单词，便于在命令中指定物品；描述可以包含多个单词。重量用正整数克表示，累加时不需要处理小数舍入。
+
+每个 `Room` 都有独立的 `ArrayList<Item>`。如果像保存出口一样用名称作键，两把名称都为 `key` 的钥匙可能相互覆盖。列表可以保留这两件物品，也能按放入顺序展示。`getItems()` 返回只读快照，查看物品的代码不能借此修改房间内容。
+
+```mermaid
+classDiagram
+    Game --> Room : 查看当前位置
+    Room o-- "0..*" Item : 存放
+    class Room {
+        +addItem(Item item) void
+        +getItems() List~Item~
+        +getLongDescription() String
+    }
+    class Item {
+        +name() String
+        +description() String
+        +weightGrams() int
+    }
+```
+
+### 5.2 使用与验证
+
+进入房间时仍然只显示位置和出口。输入 `look` 才会额外列出物品。新增命令只需实现 `Game.look()` 并注册 `commands.register("look", this::look)`，无需修改 `Parser` 或手动更新帮助列表。
+
+从校门外输入 `go south`，到达实验室后输入 `look`：
+
+```text
+> look
+You are in a computing lab.
+Exits: east north
+Items:
+  - key (30 g): a brass key marked Office
+  - notebook (300 g): a notebook full of circuit diagrams
+```
+
+再次输入 `look`，两件物品仍然都在。接着依次执行 `go north`、`go east`、`look`，此时位于演讲厅，物品栏显示 `Items: none`。输入 `look map` 会提示 `Usage: look`，不改变当前位置。
+
+本阶段新增 16 个测试用例：9 个物品属性校验、3 个房间物品管理测试、4 个命令行交互测试，另更新了原有的帮助列表断言。`mvn clean verify` 共执行 38 个测试，全部通过。对同一条经过五个地点的移动路线，添加物品前后的控制台输出逐字节一致。
