@@ -1,5 +1,7 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.List;
+
 import cn.edu.whut.sept.zuul.CommandRegistry.Result;
 
 /**
@@ -27,9 +29,10 @@ public class Game
         commands.register("go", this::goRoom);
         commands.register("quit", this::quit);
         commands.register("help", this::printHelp);
+        commands.register("look", this::look);
     }
 
-    /** 创建校园的五个地点，连接各处出口并设置起点。 */
+    /** 创建校园的五个地点，布置物品，连接各处出口并设置起点。 */
     private void createRooms()
     {
         Room outside, theater, pub, lab, office;
@@ -40,6 +43,12 @@ public class Game
         pub = new Room("in the campus pub");
         lab = new Room("in a computing lab");
         office = new Room("in the computing admin office");
+
+        outside.addItem(new Item("map", "a campus map with the lab circled", 20));
+        lab.addItem(new Item("key", "a brass key marked Office", 30));
+        lab.addItem(new Item("notebook", "a notebook full of circuit diagrams", 300));
+        office.addItem(new Item("printer", "a printer with a paper jam", 6500));
+        pub.addItem(new Item("mug", "a chipped university mug", 350));
 
         // setExit 只设置单向出口，返程方向需要在相邻房间中另行设置。
         outside.setExit("east", theater);
@@ -109,6 +118,33 @@ public class Game
             System.out.print(word + "  ");
         }
         System.out.println();
+        return Result.CONTINUE;
+    }
+
+    /**
+     * 查看当前位置、出口和每件物品的名称、重量及描述，不改变房间状态。
+     *
+     * @param command 不带参数的 {@code look} 命令
+     * @return 继续读取命令
+     */
+    private Result look(Command command)
+    {
+        if (command.hasSecondWord()) {
+            System.out.println("Usage: look");
+            return Result.CONTINUE;
+        }
+
+        System.out.println(currentRoom.getLongDescription());
+        List<Item> items = currentRoom.getItems();
+        if (items.isEmpty()) {
+            System.out.println("Items: none");
+            return Result.CONTINUE;
+        }
+
+        System.out.println("Items:");
+        for (Item item : items) {
+            System.out.printf("  - %s (%d g): %s%n", item.name(), item.weightGrams(), item.description());
+        }
         return Result.CONTINUE;
     }
 

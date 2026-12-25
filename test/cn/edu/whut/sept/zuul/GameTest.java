@@ -1,6 +1,7 @@
 package cn.edu.whut.sept.zuul;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -8,6 +9,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.PrintStream;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
@@ -19,12 +21,51 @@ import org.junit.jupiter.params.provider.ValueSource;
 class GameTest
 {
     @Test
-    void helpListsOriginalCommands()
+    void helpListsRegisteredCommands()
     {
         String output = play("help", "quit");
 
         assertTrue(output.contains("Your command words are:"));
-        assertTrue(output.contains("go  quit  help"));
+        assertTrue(output.contains("go  quit  help  look"));
+    }
+
+    @Test
+    void lookAtEntranceRepeatsLocationAndExitsWithoutMoving()
+    {
+        String output = play("look", "go south", "quit");
+
+        assertTrue(output.contains("> You are outside the main entrance of the university.\nExits:"));
+        assertTrue(output.contains("map (20 g): a campus map with the lab circled"));
+        assertTrue(output.contains("You are in a computing lab."));
+    }
+
+    @Test
+    void repeatedLookShowsAllItemsInTheDestinationRoomOnly()
+    {
+        String output = play("go south", "look", "look", "quit");
+        List<String> items = output.lines().map(String::strip).filter(line -> line.startsWith("- ")).toList();
+
+        String key = "- key (30 g): a brass key marked Office";
+        String notebook = "- notebook (300 g): a notebook full of circuit diagrams";
+        assertEquals(List.of(key, notebook, key, notebook), items);
+    }
+
+    @Test
+    void lookingTwiceInAnEmptyRoomReportsNoItemsBothTimes()
+    {
+        String output = play("go east", "look", "look", "quit");
+
+        assertEquals(2, output.lines().filter("Items: none"::equals).count());
+        assertFalse(output.contains("map (20 g)"));
+    }
+
+    @Test
+    void lookRejectsAnArgumentAndLeavesTheNextCommandUsable()
+    {
+        String output = play("look map", "look", "quit");
+
+        assertTrue(output.contains("Usage: look"));
+        assertEquals(1, output.lines().filter(line -> line.contains("map (20 g)")).count());
     }
 
     @ParameterizedTest
