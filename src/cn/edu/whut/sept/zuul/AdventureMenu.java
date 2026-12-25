@@ -119,6 +119,18 @@ final class AdventureMenu
         return selected;
     }
 
+    /** {@return 玩家的实际位置，不随移动预览改变} */
+    Place here()
+    {
+        return places.get(player.getCurrentRoom());
+    }
+
+    /** {@return 是否正在显示可以直接调查场景的主菜单} */
+    boolean exploring()
+    {
+        return cancel == null;
+    }
+
     /**
      * 查询一项菜单文字。
      * @param index 条目编号
@@ -157,12 +169,14 @@ final class AdventureMenu
     /** 退出当前子菜单，不消耗玩家的回退记录。 */
     void cancel()
     {
-        cancel.run();
+        if (!exploring()) {
+            cancel.run();
+        }
     }
 
     /**
      * 清空上一页的选项。
-     * @param onCancel 按取消键时执行的动作
+     * @param onCancel 按取消键时执行的动作；主菜单没有上级，传入 {@code null}
      */
     private void reset(Runnable onCancel)
     {
@@ -188,8 +202,8 @@ final class AdventureMenu
      */
     private void home(String first, String second)
     {
-        reset(() -> { });
-        View view = new View(scene(), places.get(player.getCurrentRoom()).name(), first, second, null);
+        reset(null);
+        View view = new View(scene(), here().name(), first, second, null);
         choices.add(new Choice("调查", view, this::look));
         choices.add(new Choice("拾取", view, this::pick));
         choices.add(new Choice("移动", view, this::move));
