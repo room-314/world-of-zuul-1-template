@@ -10,6 +10,7 @@
 | 玩家、背包和魔法饼干（5） | 第 7 节 | 按第 7.3 节在同一局里验证吃饼干前后能否拾取打印机 |
 | 单元测试与质量改进 | 第 8 节、第 9.3 节 | 在项目根目录执行 `mvn clean verify` |
 | 单机图形界面（7） | 第 9 节 | 按 [README](README.md) 启动，比较拾取前后的画面与负重 |
+| 个人软件工程实践与项目管理 | 第 10 节 | 对照各次 PR、关联的 Issue 和 GitHub Actions 运行记录 |
 
 下文按开发顺序记录各阶段的类图和测试结果。**当前版本的整体类图见第 9.2 节，最终测试结果见第 9.3 节。**
 
@@ -421,3 +422,42 @@ java -Djava.awt.headless=true -cp "target/classes;target/test-classes" cn.edu.wh
 | 1440 × 912 | 1.168 / 1.492 | 1.332 / 1.958 |
 
 这里只测量离屏绘制调用，不包含启动、事件排队、窗口合成和显示器刷新，不能据此推算实际帧率。结果随运行环境变化，不作为 Maven 构建的通过条件。
+
+## 10. 个人软件工程实践与项目管理
+
+### 10.1 需求取舍与开发顺序
+
+我把保留原版命令的行为作为重构的验收条件。比如 `quit now` 和 `quit` 只有一个参数的差别，前者应继续等下一条命令，后者才结束游戏。我先用 12 个用例记录这类行为（第 3.2 节），再替换命令分派逻辑。等原有用例和新增的 10 个注册表用例都通过后，才接入第一条新命令 `look`。分开做的好处是，检查重构是否影响原有玩法时，还不需要排查新增的物品逻辑。
+
+我选的前三项扩充能用同一条路线串起来：在实验室拾取笔记本，向北走到校门口（`go north`），放下全部物品（`drop all`），再折返（`back`）。玩家回到了实验室，笔记本却应该留在校门口。做 Swing 时，我先提取两个入口共用的 `Campus`，沿用 `Player` 的移动和物品规则，再做菜单和绘制。这条路线也写进了 [AdventureMenuTest](test/cn/edu/whut/sept/zuul/AdventureMenuTest.java)，用空桌面验证折返只撤销移动。
+
+我也考虑过增加剧情和多种结局，但试玩时遇到的实际问题更具体：钥匙和门牌都写着 `Office`，向东进门后画面又切换成地图，很容易误以为还要用钥匙开门。既然问题出在辨认当前位置，我就保留了原版的通行规则，在 [README](README.md) 中说明如何根据地名确认已经到达。完成实验室场景后，我停止扩展玩法，把剩下的工作放在构建和验收上。
+
+### 10.2 迭代记录与版本管理
+
+前两阶段的代码先在本地分步提交，之后将历史迁入课程 Fork，分两次向本仓库的 `master` 提交 Pull Request（PR）。持续集成和测试源码标注两项任务则先在 GitHub Issue 中写明验收条件，再从更新后的 `master` 建分支。下表只统计各 PR 引入的开发提交，不含合并提交。
+
+| 阶段 | 分支 | 提交数 | 交付与复查记录 |
+| --- | --- | ---: | --- |
+| 样例分析与核心功能 | `feat/core` | 28 | [PR #1](https://github.com/room-314/world-of-zuul-1-template/pull/1)：完成命令重构和三项文字版扩充，79 个用例通过 |
+| 图形交互 | `feat/swing-lab` | 8 | [PR #2](https://github.com/room-314/world-of-zuul-1-template/pull/2)：增加 Swing 入口、可执行 JAR 和 11 个用例 |
+| 持续集成 | `ci/maven-verify` | 2 | [Issue #3](https://github.com/room-314/world-of-zuul-1-template/issues/3) → [PR #4](https://github.com/room-314/world-of-zuul-1-template/pull/4)：修复 JDK 17 文档检查问题，接入 Maven 验证 |
+| 测试源码标注 | `docs/test-javadoc` | 3 | [Issue #5](https://github.com/room-314/world-of-zuul-1-template/issues/5) → [PR #6](https://github.com/room-314/world-of-zuul-1-template/pull/6)：补齐 14 个测试源文件的说明，核对测试行为未变 |
+
+这是个人项目，我用 PR 做合并前的自查。以测试标注为例，先核对变更是否都在 `test/` 下，再检查断言和测试数据有没有改动。提交说明中的 `Refs: #5` 把三次修改关联到任务，PR 正文中的 `Closes #5` 让 GitHub 在合并后关闭任务。合并时保留分支上的提交，运行 `git log --first-parent --merges --oneline master` 可以先看交付顺序，再到对应 PR 查看逐次修改。
+
+### 10.3 缺陷处理与持续集成
+
+**为什么行覆盖率达到 98.85%，程序还会在读完文件时崩溃？** 当时的会话测试都输入了 `quit`。读取下一行的代码执行过很多次，却没有一次是在输入已经耗尽时执行的。整理本报告时，我取出[修复提交](https://github.com/room-314/world-of-zuul-1-template/commit/e0135cf16069c2305c1dd9f2d0afabb0a3b4811a)及其父提交，用第 8.1 节的 5 组输入逐一回放。修复前全部以退出码 1 结束，修复后全部正常退出，末行的 `help` 也只执行一次。这次排查让我意识到，设计输入测试时还得考虑命令序列怎么结束。
+
+**编译目标和实际构建环境有区别。** 本机用 JDK 25 构建、将编译目标设为 Java 17 时验证通过。准备持续集成（CI）时换用 JDK 17，90 个用例仍然全部通过，构建却在 Javadoc 阶段失败。记录类 `Item` 已有参数说明，JDK 17 还要求为紧凑构造器单独标注。我在[提交 `c668351`](https://github.com/room-314/world-of-zuul-1-template/commit/c668351c4fb5249857227cdbf714970b1eba10fe)中补了三个 `@param`，保留了遇到警告即失败的设置。
+
+[Maven Verify 工作流](.github/workflows/maven-verify.yml) 在 Ubuntu、JDK 17 下以无窗口模式执行 `mvn clean verify`。测试、JaCoCo 覆盖率门槛、SpotBugs 和生产源码 Javadoc 都由 [pom.xml](pom.xml) 配置。以 PR #6 为例，[合并前的检查](https://github.com/room-314/world-of-zuul-1-template/actions/runs/52078128414)和[合并后对主分支的检查](https://github.com/room-314/world-of-zuul-1-template/actions/runs/52078200153)都已通过。
+
+测试源码的 Javadoc 是在本地另外检查的。补充注释并显式声明 12 个测试类原有的无参构造器后，JDK 25 的严格检查从 107 条警告降到 0。为排除注释改变行号的影响，我分别在 JDK 17 和 25 下用 `javac --release 17 -g:none` 编译修改前后的测试源码。同一 JDK 下，15 个 `.class` 文件（含一个匿名内部类）逐一比较均相同，90 个用例也全部通过。
+
+### 10.4 回顾与不足
+
+回看提交记录，我最想调整的是第一次推送的时机。PR #1 虽然保留了 28 笔提交，但把原版标注、重构、功能扩充和质量修复放在了一起，线上很难单独看到每一步当时的验收结果。如果重新安排，我会在原版的 12 个回归用例通过时就提交第一个 PR，随后单独提交分派重构，再逐项扩充功能。
+
+离屏测试能验证缩放后的点击坐标，却发现不了 Windows 上没有关联 `.jar` 文件时双击无法启动的问题。为此我补了 [Play.cmd](Play.cmd)。今后验收桌面程序时，除了检查自动化测试结果，我还会从干净副本重新构建，按使用说明启动窗口，走完一条实际操作路线。
