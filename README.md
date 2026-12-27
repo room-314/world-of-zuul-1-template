@@ -1,5 +1,7 @@
 # World of Zuul · 校园探险
 
+[![Maven 构建状态](https://github.com/room-314/world-of-zuul-1-template/actions/workflows/maven-verify.yml/badge.svg?branch=master&event=push)](https://github.com/room-314/world-of-zuul-1-template/actions/workflows/maven-verify.yml)
+
 从校门口捡起地图，向南走进实验室。门上写着 `OFFICE`，桌上的黄铜钥匙也刻着这几个字。
 
 ![Swing 实验室实机画面](docs/lab.png)
@@ -11,6 +13,8 @@
 ```sh
 mvn clean verify
 ```
+
+提交到 `master` 的变更和以它为目标的 PR 都会在 Ubuntu、JDK 17 下运行上述检查。要在无桌面环境中运行 Swing 测试，使用 `mvn -Djava.awt.headless=true clean verify`。
 
 **Windows：构建后双击仓库根目录的 `Play.cmd`**，不用设置 `.jar` 文件关联。脚本优先使用 `JAVA_HOME` 下的 Java，否则从 `PATH` 查找。游戏运行时请保留命令窗口。
 
