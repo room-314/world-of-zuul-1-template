@@ -9,6 +9,7 @@ import java.io.PrintStream;
 /** 每次使用单独的输入和输出，不改动测试进程的标准流。 */
 final class ConsoleSession
 {
+    /** 会话的输入输出只在一次调用中有效，不需要保存工具类实例。 */
     private ConsoleSession()
     {
     }
@@ -25,7 +26,8 @@ final class ConsoleSession
     }
 
     /**
-     * 用指定启动参数和预设输入运行一局游戏。
+     * 用指定启动参数运行一局游戏，给最后一条命令也补上换行符。
+     * 要区分空输入、空行和未换行的末行，请用 {@link #playRaw(String[], String)}。
      *
      * @param args 传给游戏入口的启动参数
      * @param commands 逐行输入的命令

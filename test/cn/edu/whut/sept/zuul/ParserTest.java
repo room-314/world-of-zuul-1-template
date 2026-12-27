@@ -16,6 +16,12 @@ import org.junit.jupiter.api.Test;
 /** 直接验证输入流边界，避免把解析错误与命令分派错误混在一起。 */
 class ParserTest
 {
+    /** 各用例提供自己的输入流，不读取终端。 */
+    ParserTest()
+    {
+    }
+
+    /** 即使末行没有换行符，也要先读出完整的中文参数，下次读取才报告输入结束。 */
     @Test
     void readsUtf8ArgumentBeforeEndOfInput()
     {
@@ -27,6 +33,7 @@ class ParserTest
         assertNull(parser.getCommand());
     }
 
+    /** 读取失败应保留原始异常，不能像正常读到流末尾一样返回 {@code null}。 */
     @Test
     void readErrorIsNotReportedAsNormalEndOfInput()
     {

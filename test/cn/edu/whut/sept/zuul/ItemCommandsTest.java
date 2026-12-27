@@ -12,6 +12,12 @@ import org.junit.jupiter.api.Test;
 /** 从玩家视角验证物品命令、地图和背包的协作。 */
 class ItemCommandsTest
 {
+    /** 每条命令序列从一局新游戏开始，避免继承上次拾取的物品。 */
+    ItemCommandsTest()
+    {
+    }
+
+    /** 清单应显示由两个启动参数组成的全名，并分别统计房间和背包的重量。 */
     @Test
     void itemsShowsPlayerNameAndBothWeights()
     {
@@ -27,6 +33,7 @@ class ItemCommandsTest
         assertTrue(output.contains("Carried: 50 / 5000 g"));
     }
 
+    /** 先放下钥匙再清空背包，两处重量之和应保持 350 克；再次清空只提示背包为空。 */
     @Test
     void droppingOneThenAllUpdatesBothTotals()
     {
@@ -44,6 +51,7 @@ class ItemCommandsTest
         assertTrue(output.contains("Your backpack is empty."));
     }
 
+    /** 超重提示应扣除已携带地图的重量，拾取失败后仍能在办公室看到打印机。 */
     @Test
     void heavyPrinterStaysInOffice()
     {
@@ -54,6 +62,7 @@ class ItemCommandsTest
         assertFalse(output.contains("Taken: printer"));
     }
 
+    /** 参数错误和物品不在指定位置时应分别提示原因，地图始终留在校门口。 */
     @Test
     void invalidCommandsAndMissingItemsLeaveTheRoomUnchanged()
     {
@@ -68,6 +77,7 @@ class ItemCommandsTest
         assertTrue(output.contains("Carried: 0 / 5000 g"));
     }
 
+    /** 同一局只能找到一块魔法饼干；仅持有它时仍搬不动打印机，吃掉后才可以。 */
     @Test
     void oneCookieInEitherHidingPlaceAllowsPickingUpThePrinter()
     {
@@ -86,6 +96,7 @@ class ItemCommandsTest
                 output.lines().filter(line -> line.startsWith("Carried:")).toList());
     }
 
+    /** 分别重访酒吧和办公室，确认已拾取的饼干不会随重新进入房间而出现。 */
     @Test
     void cookieDoesNotRespawnOnRevisitingEitherRoom()
     {
@@ -96,6 +107,7 @@ class ItemCommandsTest
         assertFalse(output.contains("cookie (50 g)"));
     }
 
+    /** 缺少或用错参数时提示用法，参数正确但没有饼干时提示缺少物品。 */
     @Test
     void eatRequiresCookieAsItsArgument()
     {

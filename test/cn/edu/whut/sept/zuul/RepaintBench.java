@@ -9,17 +9,29 @@ import java.util.Locale;
 import javax.swing.Action;
 import javax.swing.SwingUtilities;
 
-/** 手动运行的离屏重绘采样，不作为 JUnit 的性能门槛。 */
+/**
+ * 手动比较两种面板尺寸下的离屏绘制耗时，不作为 JUnit 的通过条件。
+ * 每种尺寸复用一张缓冲图，不计入窗口合成和显示器刷新时间，结果不能换算为实际帧率。
+ */
 public final class RepaintBench
 {
+    /** 每组正式计时前执行的次数，预热耗时不进入统计。 */
     private static final int WARMUP = 200;
+    /** 每组用于计算中位数和第 95 百分位数的样本数。 */
     private static final int SAMPLES = 1000;
 
+    /** 采样由命令行入口启动，无需创建基准实例。 */
     private RepaintBench()
     {
     }
 
-    /** 在同一事件线程比较缓存重绘和切换选项后重绘，不包含窗口系统和显示器延迟。 */
+    /**
+     * 在 Swing 事件派发线程上分别以两倍和三倍尺寸绘制面板。
+     * 第一组只绘制缓存帧，第二组还包括切换菜单选项和更新逻辑画布的耗时。
+     *
+     * @param args 不使用命令行参数
+     * @throws Exception 等待事件线程时被中断，或事件线程中的采样任务失败
+     */
     public static void main(String[] args) throws Exception
     {
         SwingUtilities.invokeAndWait(() -> {
@@ -47,6 +59,12 @@ public final class RepaintBench
         });
     }
 
+    /**
+     * 预热后对每次操作单独计时，将耗时排序后以毫秒输出 P50 和 P95。
+     *
+     * @param label 包含面板尺寸和操作类型的组名
+     * @param draw 每次采样同步执行的绘制操作
+     */
     private static void measure(String label, Runnable draw)
     {
         for (int i = 0; i < WARMUP; i++) {

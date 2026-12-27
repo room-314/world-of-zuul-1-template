@@ -18,6 +18,12 @@ import cn.edu.whut.sept.zuul.CommandRegistry.Result;
 /** 用测试专用的命令验证分派规则，无需启动游戏或读取终端。 */
 class CommandRegistryTest
 {
+    /** 各用例自行选择默认处理方法，不共享已注册的命令。 */
+    CommandRegistryTest()
+    {
+    }
+
+    /** 新命令按注册顺序出现在帮助列表中，执行时把原命令交给处理方法并传回退出信号。 */
     @Test
     void registeringACommandMakesItExecutableAndVisibleInHelp()
     {
@@ -35,6 +41,11 @@ class CommandRegistryTest
         assertEquals(Result.QUIT, registry.execute(input));
     }
 
+    /**
+     * 未匹配的输入由默认方法处理，不能因此在帮助列表中多出一条命令。
+     *
+     * @param word 缺失、大小写不符或未注册的命令词
+     */
     @ParameterizedTest
     @NullSource
     @ValueSource(strings = {"GO", "missing"})
@@ -47,6 +58,7 @@ class CommandRegistryTest
         assertEquals(List.of("go"), registry.words());
     }
 
+    /** 重复注册被拒绝后，原来的退出命令仍须生效。 */
     @Test
     void duplicateRegistrationKeepsOriginalHandler()
     {
@@ -58,6 +70,11 @@ class CommandRegistryTest
         assertEquals(Result.QUIT, registry.execute(new Command("exit", null)));
     }
 
+    /**
+     * 拒绝注册无法从输入中解析为单个命令词的名称。
+     *
+     * @param word 空值、空串或含空白字符的候选名称
+     */
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" ", "go south", "go\t"})

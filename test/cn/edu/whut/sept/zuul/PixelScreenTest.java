@@ -8,11 +8,24 @@ import java.awt.image.BufferedImage;
 
 import org.junit.jupiter.api.Test;
 
+/** 在未缩放的逻辑画布上对照场景像素与可点击区域，避开不同平台的字体渲染差异。 */
 class PixelScreenTest
 {
+    /** 从笔记本仍在桌上的实验室开始。 */
     private final AdventureMenu menu = new AdventureMenu(true);
+    /** 同一用例的各帧共用绘制器，只改变菜单状态。 */
     private final PixelScreen screen = new PixelScreen();
 
+    /** 每个场景测试从独立的菜单和绘制器开始。 */
+    PixelScreenTest()
+    {
+    }
+
+    /**
+     * 将当前菜单预览绘制到新的离屏画布。
+     *
+     * @return 原始分辨率的画面快照，像素坐标可直接用于命中检测
+     */
     private BufferedImage draw()
     {
         BufferedImage result = new BufferedImage(PixelScreen.WIDTH, PixelScreen.HEIGHT, BufferedImage.TYPE_INT_RGB);
@@ -26,6 +39,7 @@ class PixelScreenTest
         return result;
     }
 
+    /** 拿走笔记本后桌面图像和调查热点应一起变化；查看背包时不能点到场景里的门。 */
     @Test
     void takingAndDroppingChangesTheDeskAndItsHitAreaTogether()
     {
@@ -35,6 +49,7 @@ class PixelScreenTest
         menu.select(PixelScreen.hit(menu, 402, 80));
         menu.confirm();
         BufferedImage empty = draw();
+        // 对照桌面和远离桌面的背景，区分局部物品变化与整幅场景切换。
         assertNotEquals(original.getRGB(230, 166), empty.getRGB(230, 166));
         assertEquals(original.getRGB(55, 75), empty.getRGB(55, 75));
         assertEquals(-1, PixelScreen.hit(menu, 230, 166));
@@ -51,6 +66,7 @@ class PixelScreenTest
         assertEquals(original.getRGB(230, 166), draw().getRGB(230, 166));
     }
 
+    /** 地图只接受相邻地点；切换预览只移动指示箭头，确认后才改变玩家位置。 */
     @Test
     void onlyExitsAreClickableAndHoverDoesNotMoveThePlayer()
     {
