@@ -14,6 +14,12 @@ import org.junit.jupiter.api.Test;
 /** 验证房间的连接规则和物品存放，不依赖游戏预设的校园地图。 */
 class RoomTest
 {
+    /** 每个用例按需建房间，不预设出口和物品。 */
+    RoomTest()
+    {
+    }
+
+    /** 无出口时长描述仍应保留出口标题，查询任一未设置的方向都应返回 {@code null}。 */
     @Test
     void newRoomHasDescriptionButNoExits()
     {
@@ -24,6 +30,7 @@ class RoomTest
         assertNull(room.getExit("east"));
     }
 
+    /** 两把同名钥匙应按放入次序留在实验室，不能相互覆盖或出现在办公室。 */
     @Test
     void roomsKeepSeparateListsAndPreserveSameNamedItems()
     {
@@ -39,6 +46,7 @@ class RoomTest
         assertTrue(office.getItems().isEmpty());
     }
 
+    /** 已取出的清单不能被调用方修改，也不应随房间后续增加物品而变化。 */
     @Test
     void itemsAreReturnedAsAnImmutableSnapshot()
     {
@@ -54,6 +62,7 @@ class RoomTest
         assertEquals(2, lab.getItems().size());
     }
 
+    /** 拒绝空引用后，房间中不应残留无效条目。 */
     @Test
     void nullCannotBeAddedAsAnItem()
     {
@@ -63,6 +72,7 @@ class RoomTest
         assertTrue(room.getItems().isEmpty());
     }
 
+    /** 只设置向东的出口，不应在目标房间自动生成向西的返程出口。 */
     @Test
     void exitDoesNotCreateAReturnPath()
     {
@@ -74,6 +84,7 @@ class RoomTest
         assertNull(office.getExit("west"));
     }
 
+    /** 两个方向原本通往同一房间，改接东侧出口不应改变北侧出口或重复列出方向。 */
     @Test
     void replacingOneExitLeavesOtherDirectionsIntact()
     {

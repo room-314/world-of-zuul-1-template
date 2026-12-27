@@ -7,8 +7,15 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+/** 检查两个游戏入口共用的校园布局，以及不同会话之间的物品隔离。 */
 class CampusTest
 {
+    /** 校园由用例单独创建，以便在同一测试中对照两局游戏。 */
+    CampusTest()
+    {
+    }
+
+    /** 出口必须指向本局已创建的房间对象，而非描述相同的另一间房。 */
     @Test
     void exitsLeadToTheNamedRoomsInThisSession()
     {
@@ -21,6 +28,7 @@ class CampusTest
         assertSame(campus.theater, campus.gate.getExit("east"));
     }
 
+    /** 第一局拿走笔记本后，第二局的实验室仍应同时保有钥匙和笔记本。 */
     @Test
     void pickingUpAnItemDoesNotAffectAnotherSession()
     {
