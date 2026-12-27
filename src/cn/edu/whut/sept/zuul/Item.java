@@ -18,6 +18,9 @@ public record Item(String name, String description, int weightGrams)
     /**
      * 创建物品并检查其属性。
      *
+     * @param name 拾取和放下物品时使用的单个命令参数
+     * @param description 查看物品时显示的描述，不能只含空白字符
+     * @param weightGrams 计入玩家负重的克数，必须大于零
      * @throws IllegalArgumentException 名称不是单个单词、描述为空或重量不为正数
      */
     public Item
