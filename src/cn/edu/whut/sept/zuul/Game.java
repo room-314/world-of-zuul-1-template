@@ -2,7 +2,6 @@ package cn.edu.whut.sept.zuul;
 
 import java.io.InputStream;
 import java.io.PrintStream;
-import java.util.concurrent.ThreadLocalRandom;
 
 import cn.edu.whut.sept.zuul.CommandRegistry.Result;
 
@@ -49,7 +48,7 @@ public class Game
      */
     Game(String playerName, InputStream input, PrintStream output)
     {
-        player = new Player(playerName, createRooms());
+        player = new Player(playerName, new Campus().gate);
         parser = new Parser(input);
         out = output;
         ItemCommands itemCommands = new ItemCommands(player, out);
@@ -63,49 +62,6 @@ public class Game
         commands.register("drop", itemCommands::drop);
         commands.register("items", itemCommands::items);
         commands.register("eat", itemCommands::eat);
-    }
-
-    /**
-     * 创建校园的五个地点，布置物品并连接各处出口。
-     *
-     * @return 玩家开始游戏时所在的校门外区域
-     */
-    private Room createRooms()
-    {
-        Room outside, theater, pub, lab, office;
-
-        // 先创建所有房间，再用同一批对象建立往返路径。
-        outside = new Room("outside the main entrance of the university");
-        theater = new Room("in a lecture theater");
-        pub = new Room("in the campus pub");
-        lab = new Room("in a computing lab");
-        office = new Room("in the computing admin office");
-
-        outside.addItem(new Item("map", "a campus map with the lab circled", 20));
-        lab.addItem(new Item("key", "a brass key marked Office", 30));
-        lab.addItem(new Item("notebook", "a notebook full of circuit diagrams", 300));
-        office.addItem(new Item("printer", "a printer with a paper jam", 6500));
-        pub.addItem(new Item("mug", "a chipped university mug", 350));
-
-        // 只在建图时随机选择一次，玩家离开再返回时不会重新生成饼干。
-        Room hidingPlace = ThreadLocalRandom.current().nextBoolean() ? pub : office;
-        hidingPlace.addItem(Item.MAGIC_COOKIE);
-
-        // setExit 只设置单向出口，返程方向需要在相邻房间中另行设置。
-        outside.setExit("east", theater);
-        outside.setExit("south", lab);
-        outside.setExit("west", pub);
-
-        theater.setExit("west", outside);
-
-        pub.setExit("east", outside);
-
-        lab.setExit("north", outside);
-        lab.setExit("east", office);
-
-        office.setExit("west", lab);
-
-        return outside;
     }
 
     /** 显示起点信息，逐条执行命令，收到有效的 {@code quit} 或输入流结束时告别。 */

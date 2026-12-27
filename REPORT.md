@@ -1,5 +1,18 @@
 # World of Zuul 实训报告
 
+本项目保留了样例的文字命令入口，重构了命令分派，完成了课程建议中的第 1、3、5、7 项扩充。多级回退已经覆盖单步回退，不重复计为两项。
+
+| 课程内容 | 报告位置 | 复查方法 |
+| --- | --- | --- |
+| 样例结构、UML 与源码标注 | 第 1～3 节 | 对照原版六个类和一次 `go south` 的调用过程 |
+| 命令分派重构 | 第 4 节 | `CommandRegistryTest` 验证新增命令不必修改解析器 |
+| 房间物品（1）、多级回退（3） | 第 5、6 节 | 从校门口执行 `go south`、`look`、`go east`、`back`、`back` |
+| 玩家、背包和魔法饼干（5） | 第 7 节 | 按第 7.3 节在同一局里验证吃饼干前后能否拾取打印机 |
+| 单元测试与质量改进 | 第 8 节、第 9.3 节 | 在项目根目录执行 `mvn clean verify` |
+| 单机图形界面（7） | 第 9 节 | 按 [README](README.md) 启动，比较拾取前后的画面与负重 |
+
+下文按开发顺序记录各阶段的类图和测试结果。**当前版本的整体类图见第 9.2 节，最终测试结果见第 9.3 节。**
+
 ## 1. 样例工程结构
 
 游戏从 `Main.main()` 启动。`Game` 创建校园地图，把当前位置设为校门外，然后在 `play()` 中反复读取并执行命令。原版支持 `go`、`help` 和 `quit`。
@@ -119,7 +132,7 @@ commands.register("help", this::printHelp);
 
 处理方法返回的 `CONTINUE` 和 `QUIT` 描述主循环接下来做什么，而非操作是否成功。例如，移动成功和方向无效都应继续游戏；只有不带参数的 `quit` 才结束游戏。
 
-### 4.2 重构后的类图
+### 4.2 命令分派重构时的类图（引入 Player 前）
 
 ```mermaid
 classDiagram
@@ -341,3 +354,70 @@ SpotBugs 报告的两项提示与上述运行时异常不同，分别是：
 | 覆盖率报告 | `target/site/jacoco/index.html` |
 | 静态检查结果 | `target/spotbugsXml.xml` |
 | 包、类和方法文档（含私有成员） | `target/site/apidocs/index.html` |
+
+## 9. Swing 实验室场景（选做项 7）
+
+### 9.1 复现与对照
+
+按 [README](README.md) 构建。默认图形入口会先从校门口依次拾取地图、向南移动、拾取钥匙。这样可以直接演示实验室，同时保留真实的背包和回退路径。传入 `--campus` 时不执行这三步。
+
+| 图形操作 | 命令行对应操作 | 可观察结果 |
+| --- | --- | --- |
+| 打开实验室演示，查看背包 | `take map`、`go south`、`take key`、`items` | 地图 20 g、钥匙 30 g；桌上还有一本笔记本 |
+| 退出背包，拾取后再查看 | `take notebook`、`items` | 桌上不再显示笔记本，负重从 50 g 变成 350 g |
+| 选中笔记本并放下 | `drop notebook` | 原处重新显示笔记本，负重回到 50 g |
+| 预览向东，取消，再选折返 | 只执行 `back` | 预览不改变路径，直接回到校门口 |
+
+其余四处地点以地图和文字呈现。实验室里的钥匙和门牌线索没有改变原有通行规则；进入办公室不要求持有钥匙。控制台依旧可以直接输入英文命令，图形界面不需要解析这些命令的输出。
+
+### 9.2 当前版本整体类图
+
+```mermaid
+classDiagram
+    Main ..> Game : 创建并启动
+    Game *-- Parser : 读取命令
+    Parser ..> Command : 创建
+    Game *-- CommandRegistry : 注册和分派
+    CommandRegistry ..> Command : 查找处理方法
+    Game ..> ItemCommands : 注册物品操作
+    Game ..> Campus : 创建校园
+    Game *-- Player : 命令行会话
+    ItemCommands --> Player : 转移物品
+    SwingMain ..> AdventurePanel : 创建面板
+    SwingMain ..> AdventureMenu : 创建菜单
+    AdventurePanel --> AdventureMenu : 选择和确认
+    AdventurePanel *-- PixelScreen : 绘制和命中检测
+    PixelScreen ..> AdventureMenu : 读取预览
+    AdventureMenu ..> Campus : 创建校园
+    AdventureMenu *-- Player : 图形会话
+    Campus --> Room : 连接出口
+    Player --> "1..*" Room : 当前位置和路径
+    Room --> "0..*" Room : 方向出口
+    Room o-- "0..*" Item : 房间物品
+    Player o-- "0..*" Item : 随身物品
+```
+
+原先 `Game.createRooms()` 是私有方法。如果在 Swing 入口再写一次，很容易让地图连线、物品重量和随机饼干的位置发生偏差。现在用 `Campus` 建立一局独立的校园，`Player` 继续管理移动、回退、负重检查和物品转移。图形菜单只从当前房间查询出口，不能靠点击地图跨越房间。
+
+`AdventureMenu` 把预览和执行分开。鼠标悬停只改变选中的条目；确认后才调用相应动作。例如桌面是否显示笔记本取决于实验室内是否还有该物品，而不是背包里有没有。把笔记本带到校门口放下再折返，实验室的桌面仍然是空的。
+
+插图和光标位于 `resources/zuul/`，由本项目的像素原稿导出。`PixelScreen` 在 480 × 304 的逻辑画布上排版；`AdventurePanel` 按相同比例绘制和逆向换算鼠标坐标。窗口缩放只需缩放缓存帧，选择变化才重新绘制逻辑画布。没有定时刷新线程。
+
+### 9.3 测试与离屏重绘采样
+
+在 Windows 11、Corretto 25、Maven 3.10.3 下执行 `mvn clean verify`，90 个测试全部通过。新增 11 个测试分别覆盖建图和会话隔离、菜单与控制台对照、插图及热点、Swing 键鼠输入和缩放。整包行覆盖率 549 / 580（94.66%），分支覆盖率 187 / 207（90.34%），SpotBugs 报告 0 项，严格 Javadoc 检查通过。离屏测试不创建顶层窗口，因此另用打包后的 JAR 在桌面环境检查了两个启动位置。
+
+执行以下命令可单独复测；Linux 和 macOS 下将类路径中的 `;` 换成 `:`。
+
+```sh
+java -Djava.awt.headless=true -cp "target/classes;target/test-classes" cn.edu.whut.sept.zuul.RepaintBench
+```
+
+在 Swing 事件线程上，每组先预热 200 次，再采样 1000 次。目标为复用的 RGB 缓冲图。下表是本机一次运行的耗时，单位为毫秒。
+
+| 尺寸 | 仅绘制缓存 P50 / P95 | 切换选项并重绘 P50 / P95 |
+| --- | ---: | ---: |
+| 960 × 608 | 0.527 / 0.759 | 0.684 / 1.123 |
+| 1440 × 912 | 1.168 / 1.492 | 1.332 / 1.958 |
+
+这里只测量离屏绘制调用，不包含启动、事件排队、窗口合成和显示器刷新，不能据此推算实际帧率。结果随运行环境变化，不作为 Maven 构建的通过条件。
